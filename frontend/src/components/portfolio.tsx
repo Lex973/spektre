@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { Notice } from "@/components/ui/notice";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { direction, money, useResource } from "@/lib/market";
 import { coinQuantity, dateTime, type Profile, type Valuation } from "@/lib/profile";
@@ -22,7 +23,7 @@ export function Portfolio({ positions, trades, realizedPnl }: Pick<Profile, "pos
           <div className="portfolio-pnl"><span>По открытым позициям <Profit value={quote.data?.unrealizedPnl ?? null} /></span><span>По закрытым сделкам <Profit value={realizedPnl} /></span></div>
         </div>
         {positions.length ? <>
-          {Boolean(quote.error) && <p className="subtle">Рыночная оценка временно недоступна.</p>}
+          {Boolean(quote.error) && <Notice tone="error" message="Рыночная оценка временно недоступна." retry={quote.reload} />}
           <Table className="positions-table">
             <TableHeader><TableRow><TableHead>Актив</TableHead><TableHead>Количество</TableHead><TableHead>Средняя цена</TableHead><TableHead>Стоимость</TableHead><TableHead>Прибыль / убыток</TableHead></TableRow></TableHeader>
             <TableBody>{positions.map((position) => {
@@ -41,10 +42,12 @@ export function Portfolio({ positions, trades, realizedPnl }: Pick<Profile, "pos
       <Card className="profile-section positions-card">
         <h2>История сделок</h2>
         {trades.length ? <ul className="profile-list trade-history">{trades.map((trade) =>
-          <li key={trade.id}>{trade.side === "buy" ? <ArrowDownLeft size={17} aria-hidden /> : <ArrowUpRight size={17} aria-hidden />}
-            <div><strong>{trade.side === "buy" ? "Покупка" : "Продажа"} {trade.symbol}</strong><span>{dateTime(trade.created_at)}</span></div>
-            <div><strong>{coinQuantity(trade.quantity)} {trade.symbol}</strong><span>по {money(trade.price)}</span></div>
-            <strong>{money(trade.total)}</strong>{trade.realized_pnl !== null && <Profit value={trade.realized_pnl} />}
+          <li key={trade.id}>
+            {trade.side === "buy" ? <ArrowDownLeft className="trade-direction" size={17} aria-hidden /> : <ArrowUpRight className="trade-direction" size={17} aria-hidden />}
+            <div className="trade-description"><strong>{trade.side === "buy" ? "Покупка" : "Продажа"} {trade.symbol}</strong><span>{dateTime(trade.created_at)}</span></div>
+            <div className="trade-quantity"><strong>{coinQuantity(trade.quantity)} {trade.symbol}</strong><span>по {money(trade.price)}</span></div>
+            <strong className="trade-total">{money(trade.total)}</strong>
+            {trade.realized_pnl !== null && <div className="trade-profit"><Profit value={trade.realized_pnl} /></div>}
           </li>
         )}</ul> : <p className="subtle">Сделок пока нет.</p>}
       </Card>

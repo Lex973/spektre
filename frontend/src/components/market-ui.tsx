@@ -1,9 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { CircleAlert } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { direction, percent, type Coin } from "@/lib/market";
 
 const coinStyle: Record<string, [string, string, string]> = {
@@ -33,11 +32,5 @@ export function Delta({ value }: { value: number | null }) {
 }
 
 export function DataError({ message, retry }: { message: string; retry?: () => void }) {
-  return (
-    <div className="data-error" role="status">
-      <CircleAlert size={18} aria-hidden />
-      <span>{message}</span>
-      {retry && <Button variant="outline" size="sm" onClick={retry}>Повторить</Button>}
-    </div>
-  );
+  return <Notice tone="error" message={message} retry={retry} />;
 }

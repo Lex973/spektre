@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Notice } from "@/components/ui/notice";
 import { useAccount } from "@/components/site-shell";
 import { errorMessage, mutate, type User } from "@/lib/api";
 
@@ -45,7 +46,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           <div><Label htmlFor="email">Почта</Label><Input id="email" name="email" type="email" autoComplete="email" required maxLength={254} /></div>
           <div><Label htmlFor="password">Пароль</Label><Input id="password" name="password" type="password" autoComplete={register ? "new-password" : "current-password"} required minLength={register ? 8 : undefined} /></div>
           {register && <div><Label htmlFor="password-confirmation">Повторите пароль</Label><Input id="password-confirmation" name="password_confirmation" type="password" autoComplete="new-password" required minLength={8} /></div>}
-          {error && <p className="form-error" role="alert">{error}</p>}
+          {error && <Notice tone="error" message={error} />}
           <Button type="submit" disabled={busy}>{busy ? "Подождите…" : register ? "Зарегистрироваться" : "Войти"} {busy ? <LoadingMark /> : <ArrowRight aria-hidden />}</Button>
         </form>
         <p className="auth-switch">{register ? "Уже есть аккаунт? " : "Впервые на Спектре? "}<Link href={register ? "/login" : "/register"}>{register ? "Войти" : "Создать аккаунт"}</Link></p>

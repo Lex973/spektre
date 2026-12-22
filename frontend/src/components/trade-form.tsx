@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Notice } from "@/components/ui/notice";
 import { errorMessage, mutate } from "@/lib/api";
 import { money, useResource, type Coin } from "@/lib/market";
 import { coinQuantity, type Profile, type Trade } from "@/lib/profile";
@@ -26,7 +27,7 @@ export function TradeForm({ coin }: { coin: Coin }) {
   const { data: profile, reload } = useResource<Profile>("/profile");
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [quantity, setQuantity] = useState("");
-  const [notice, setNotice] = useState<{ text: string; error?: boolean }>();
+  const [notice, setNotice] = useState<{ text: string; detail?: string; error?: boolean }>();
   const [busy, setBusy] = useState(false);
   const request = useRef<{ order: string; key: string } | null>(null);
   const holding = profile?.positions.find((position) => position.coin_id === coin.id);
@@ -50,8 +51,11 @@ export function TradeForm({ coin }: { coin: Coin }) {
     setBusy(true);
     try {
       if (request.current?.order !== order) request.current = { order, key: crypto.randomUUID() };
-      await mutate<{ trade: Trade; balance: string }>("/trades", { coin: coin.id, side, quantity: decimal, requestId: request.current.key });
-      setNotice({ text: buying ? "Покупка выполнена." : "Продажа выполнена." });
+      const { trade } = await mutate<{ trade: Trade; balance: string }>("/trades", { coin: coin.id, side, quantity: decimal, requestId: request.current.key });
+      setNotice({
+        text: buying ? "Покупка выполнена." : "Продажа выполнена.",
+        detail: `${coinQuantity(trade.quantity)} ${trade.symbol} · ${money(trade.total)}`,
+      });
       setQuantity("");
       request.current = null;
       reload();
@@ -76,7 +80,7 @@ export function TradeForm({ coin }: { coin: Coin }) {
         <p className="subtle">Ориентировочная сумма <strong>{estimate}</strong></p>
         <Button type="submit" disabled={busy || coin.price === null || !profile}>{busy ? "Выполняем…" : buying ? "Подтвердить покупку" : "Подтвердить продажу"}{busy && <LoadingMark />}</Button>
       </form>
-      {notice && <p className={notice.error ? "form-error" : "trade-success"} role={notice.error ? "alert" : "status"}>{notice.text}</p>}
+      {notice && <Notice tone={notice.error ? "error" : "success"} message={notice.text} detail={notice.detail} dismiss={notice.error ? undefined : () => setNotice(undefined)} />}
     </Card>
   );
 }

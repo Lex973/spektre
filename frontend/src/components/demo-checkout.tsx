@@ -7,6 +7,7 @@ import { CreditCard } from "lucide-react";
 import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Notice } from "@/components/ui/notice";
 import { DataError } from "@/components/market-ui";
 import { errorMessage, mutate } from "@/lib/api";
 import { money, useResource } from "@/lib/market";
@@ -45,7 +46,7 @@ export function DemoCheckout({ id }: { id: string }) {
             <Button disabled={busy} onClick={() => submit(false)} variant="outline">Отменить платёж</Button>
           </div> : <p>{topUpLabel[payment.status]}</p>}
         </>}
-        {failure && <p role="alert" className="form-error">{failure}</p>}
+        {failure && <Notice tone="error" message={failure} />}
         <p className="auth-switch"><Link href="/profile">Вернуться в профиль</Link></p>
       </Card>
     </main>

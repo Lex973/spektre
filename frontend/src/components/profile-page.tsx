@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDownLeft, ArrowUpRight, CircleCheck, LogOut, Plus, Star, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, LogOut, Plus, Star, Wallet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { LoadingIndicator } from "@/components/ui/loading-indicator";
+import { Notice, type NoticeTone } from "@/components/ui/notice";
 import { useAccount } from "@/components/site-shell";
 import { Portfolio } from "@/components/portfolio";
 import { DataError } from "@/components/market-ui";
@@ -15,11 +16,17 @@ import { ApiError, errorMessage, mutate } from "@/lib/api";
 import { money, useResource } from "@/lib/market";
 import { dateTime, rubles, topUpLabel, type Profile, type TopUp } from "@/lib/profile";
 
+function topUpNotice(status: TopUp["status"]): { text: string; tone: NoticeTone } {
+  if (status === "succeeded") return { text: "Пополнение зачислено.", tone: "success" };
+  if (status === "canceled") return { text: "Пополнение отменено.", tone: "error" };
+  return { text: topUpLabel[status], tone: "info" };
+}
+
 export function ProfilePage({ returning }: { returning?: string }) {
   const router = useRouter();
   const { setUser } = useAccount();
   const { data: profile, error, reload } = useResource<Profile>("/profile");
-  const [notice, setNotice] = useState<{ text: string; failure?: boolean }>();
+  const [notice, setNotice] = useState<{ text: string; tone: NoticeTone }>();
   const [busy, setBusy] = useState<string>();
   const request = useRef<{ package: number; key: string } | null>(null);
   const handled = useRef<string | null>(null);
@@ -35,12 +42,12 @@ export function ProfilePage({ returning }: { returning?: string }) {
     handled.current = returning;
     mutate<TopUp>(`/topups/${encodeURIComponent(returning)}/check`)
       .then(({ status }) => {
-        setNotice({ text: status === "succeeded" ? "Пополнение зачислено." : topUpLabel[status] });
+        setNotice(topUpNotice(status));
         reloadRef.current();
       })
       .catch((failure) => {
         if (failure instanceof ApiError && failure.status === 401) router.replace("/login");
-        else setNotice({ text: errorMessage(failure), failure: true });
+        else setNotice({ text: errorMessage(failure), tone: "error" });
       });
   }, [returning, router]);
 
@@ -50,7 +57,7 @@ export function ProfilePage({ returning }: { returning?: string }) {
       setUser(null);
       router.replace("/login");
     } catch (failure) {
-      setNotice({ text: errorMessage(failure), failure: true });
+      setNotice({ text: errorMessage(failure), tone: "error" });
     }
   }
 
@@ -66,7 +73,7 @@ export function ProfilePage({ returning }: { returning?: string }) {
         reload();
       }
     } catch (failure) {
-      setNotice({ text: errorMessage(failure), failure: true });
+      setNotice({ text: errorMessage(failure), tone: "error" });
     } finally {
       setBusy(undefined);
     }
@@ -76,10 +83,10 @@ export function ProfilePage({ returning }: { returning?: string }) {
     setBusy(id);
     try {
       const payment = await mutate<TopUp>(`/topups/${id}/check`);
-      setNotice({ text: payment.status === "succeeded" ? "Пополнение зачислено." : topUpLabel[payment.status] });
+      setNotice(topUpNotice(payment.status));
       reload();
     } catch (failure) {
-      setNotice({ text: errorMessage(failure), failure: true });
+      setNotice({ text: errorMessage(failure), tone: "error" });
     } finally {
       setBusy(undefined);
     }
@@ -90,14 +97,14 @@ export function ProfilePage({ returning }: { returning?: string }) {
       await mutate(`/favorites/${encodeURIComponent(id)}`, {}, "DELETE");
       reload();
     } catch (failure) {
-      setNotice({ text: errorMessage(failure), failure: true });
+      setNotice({ text: errorMessage(failure), tone: "error" });
     }
   }
 
   return (
     <main className="site-width page-space profile-page">
       <div className="profile-heading"><div><h1>Мой профиль</h1>{profile && <p className="subtle">{profile.user.name} · {profile.user.email}</p>}</div>{profile && <Button variant="outline" onClick={logout}><LogOut aria-hidden /> Выйти</Button>}</div>
-      {notice && <div className={notice.failure ? "data-error form-error" : "profile-notice"} role={notice.failure ? "alert" : "status"}>{!notice.failure && <CircleCheck size={17} aria-hidden />}{notice.text}</div>}
+      {notice && <Notice message={notice.text} tone={notice.tone} dismiss={() => setNotice(undefined)} />}
       {Boolean(error) && !(error instanceof ApiError && error.status === 401) && <DataError message={errorMessage(error)} retry={reload} />}
       {!profile && !error && <LoadingIndicator label="Загружаем профиль…" className="min-h-52" />}
       {profile && <>

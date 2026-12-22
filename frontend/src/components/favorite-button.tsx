@@ -3,6 +3,7 @@
 import { Star } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { errorMessage, mutate } from "@/lib/api";
 import { useResource } from "@/lib/market";
 import type { Favorite } from "@/lib/profile";
@@ -30,6 +31,6 @@ export function FavoriteButton({ id }: { id: string }) {
     <Button variant="outline" disabled={!data || busy} aria-pressed={favorite} onClick={toggle}>
       <Star className={favorite ? "fill-current text-primary" : ""} aria-hidden /> {favorite ? "В избранном" : "В избранное"}
     </Button>
-    {(failure || Boolean(error)) && <p className="form-error" role="alert">{failure || errorMessage(error)}</p>}
+    {(failure || Boolean(error)) && <Notice tone="error" message={failure || errorMessage(error)} />}
   </div>;
 }
