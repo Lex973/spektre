@@ -1,5 +1,6 @@
 "use client";
 
+import { usePreferences } from "@/components/site-preferences";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
@@ -10,24 +11,26 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Notice } from "@/components/ui/notice";
 import { errorMessage, mutate } from "@/lib/api";
-import { money, useResource, type Coin } from "@/lib/market";
+import { useResource, type Coin } from "@/lib/market";
 import { coinQuantity, type Profile, type Trade } from "@/lib/profile";
 
 export function TradeGuest() {
+  const { t } = usePreferences();
   return (
     <Card className="coin-metrics trade-card">
-      <h2>Учебная торговля</h2>
-      <p className="subtle">Войдите, чтобы покупать и продавать монеты с виртуального баланса.</p>
-      <Link href="/login" className={buttonVariants({ variant: "outline" })}>Войти для торговли</Link>
+      <h2>{t("Учебная торговля")}</h2>
+      <p className="subtle">{t("Войдите, чтобы покупать и продавать монеты с виртуального баланса.")}</p>
+      <Link href="/login" className={buttonVariants({ variant: "outline" })}>{t("Войти для торговли")}</Link>
     </Card>
   );
 }
 
 export function TradeForm({ coin }: { coin: Coin }) {
+  const { t, money, locale } = usePreferences();
   const { data: profile, reload } = useResource<Profile>("/profile");
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [quantity, setQuantity] = useState("");
-  const [notice, setNotice] = useState<{ text: string; detail?: string; error?: boolean }>();
+  const [notice, setNotice] = useState<{ text: string; trade?: Trade; error?: boolean }>();
   const [busy, setBusy] = useState(false);
   const request = useRef<{ order: string; key: string } | null>(null);
   const holding = profile?.positions.find((position) => position.coin_id === coin.id);
@@ -54,7 +57,7 @@ export function TradeForm({ coin }: { coin: Coin }) {
       const { trade } = await mutate<{ trade: Trade; balance: string }>("/trades", { coin: coin.id, side, quantity: decimal, requestId: request.current.key });
       setNotice({
         text: buying ? "Покупка выполнена." : "Продажа выполнена.",
-        detail: `${coinQuantity(trade.quantity)} ${trade.symbol} · ${money(trade.total)}`,
+        trade,
       });
       setQuantity("");
       request.current = null;
@@ -68,19 +71,19 @@ export function TradeForm({ coin }: { coin: Coin }) {
 
   return (
     <Card className="coin-metrics trade-card">
-      <h2>Учебная торговля</h2>
-      <div className="trade-switch" aria-label="Тип сделки">
-        <Button type="button" disabled={busy} aria-pressed={buying} onClick={() => changeSide("buy")} variant={buying ? "default" : "outline"}><ArrowDownLeft aria-hidden /> Купить</Button>
-        <Button type="button" disabled={busy} aria-pressed={!buying} onClick={() => changeSide("sell")} variant={!buying ? "default" : "outline"}><ArrowUpRight aria-hidden /> Продать</Button>
+      <h2>{t("Учебная торговля")}</h2>
+      <div className="trade-switch" aria-label={t("Тип сделки")}>
+        <Button type="button" disabled={busy} aria-pressed={buying} onClick={() => changeSide("buy")} variant={buying ? "default" : "outline"}><ArrowDownLeft aria-hidden />{" "}{t("Купить")}</Button>
+        <Button type="button" disabled={busy} aria-pressed={!buying} onClick={() => changeSide("sell")} variant={!buying ? "default" : "outline"}><ArrowUpRight aria-hidden />{" "}{t("Продать")}</Button>
       </div>
-      <p className="subtle">{buying ? `Баланс ${profile ? money(profile.balance) : "—"}` : `В портфеле ${holding ? coinQuantity(holding.quantity) : "0"} ${coin.symbol}`}</p>
+      <p className="subtle">{buying ? `${t("Баланс")} ${profile ? money(profile.balance) : "—"}` : `${t("В портфеле")} ${holding ? coinQuantity(holding.quantity, locale) : "0"} ${coin.symbol}`}</p>
       <form className="trade-fields" onSubmit={submit}>
-        <Label htmlFor="trade-quantity">Количество {coin.symbol}</Label>
-        <Input id="trade-quantity" inputMode="decimal" placeholder="0,00" value={quantity} maxLength={24} onChange={(event) => setQuantity(event.target.value)} required disabled={busy} />
-        <p className="subtle">Ориентировочная сумма <strong>{estimate}</strong></p>
-        <Button type="submit" disabled={busy || coin.price === null || !profile}>{busy ? "Выполняем…" : buying ? "Подтвердить покупку" : "Подтвердить продажу"}{busy && <LoadingMark />}</Button>
+        <Label htmlFor="trade-quantity">{t("Количество")} {coin.symbol}</Label>
+        <Input id="trade-quantity" inputMode="decimal" placeholder={locale === "ru-RU" ? "0,00" : "0.00"} value={quantity} maxLength={24} onChange={(event) => setQuantity(event.target.value)} required disabled={busy} />
+        <p className="subtle">{t("Ориентировочная сумма")}{" "}<strong>{estimate}</strong></p>
+        <Button type="submit" disabled={busy || coin.price === null || !profile}>{busy ? t("Выполняем…") : buying ? t("Подтвердить покупку") : t("Подтвердить продажу")}{busy && <LoadingMark />}</Button>
       </form>
-      {notice && <Notice tone={notice.error ? "error" : "success"} message={notice.text} detail={notice.detail} dismiss={notice.error ? undefined : () => setNotice(undefined)} />}
+      {notice && <Notice tone={notice.error ? "error" : "success"} message={notice.text} detail={notice.trade && `${coinQuantity(notice.trade.quantity, locale)} ${notice.trade.symbol} · ${money(notice.trade.total)}`} dismiss={notice.error ? undefined : () => setNotice(undefined)} />}
     </Card>
   );
 }

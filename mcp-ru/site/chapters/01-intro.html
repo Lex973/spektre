@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Что такое Model Context Protocol (MCP)? · MCP на русском</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script defer src="../assets/reader.js"></script>
+</head><body>
+<a class="skip" href="#main">К содержанию</a>
+<header class="top"><a class="brand" href="../index.html"><span class="mark" aria-hidden="true">M</span><strong>MCP</strong><span>на русском</span></a>
+<span class="edition">Редакция 2026-07-28</span><button class="menu" type="button" aria-controls="chapters" aria-expanded="false">Главы</button></header>
+<div class="layout">
+<aside class="sidebar" id="chapters"><nav aria-label="Главы">
+<label class="filter"><span>Найти главу</span><input type="search" placeholder="Например, версии" data-filter></label>
+<p class="no-results" data-no-results hidden>Главы не найдены.</p><div class="nav-group"><p>Введение</p><a href="../chapters/01-intro.html" aria-current="page"><span class="num">01</span>Что такое MCP?</a></div><div class="nav-group"><p>Как устроен MCP</p><a href="../chapters/02-architecture.html"><span class="num">02</span>Обзор архитектуры</a><a href="../chapters/03-server-concepts.html"><span class="num">03</span>Серверы MCP</a><a href="../chapters/04-client-concepts.html"><span class="num">04</span>Клиенты MCP</a><a href="../chapters/05-versioning.html"><span class="num">05</span>Версии протокола</a></div><div class="nav-group"><p>Практика</p><a href="../chapters/06-connect-local-servers.html"><span class="num">06</span>Подключение локального сервера</a><a href="../chapters/07-connect-remote-servers.html"><span class="num">07</span>Подключение удалённого сервера</a><a href="../chapters/08-build-with-agent-skills.html"><span class="num">08</span>Разработка с навыками агентов</a><a href="../chapters/09-build-server.html"><span class="num">09</span>Создание MCP-сервера</a><a href="../chapters/10-build-client.html"><span class="num">10</span>Создание MCP-клиента</a></div>
+</nav></aside>
+<main id="main">
+<header class="chapter-head">
+<p class="crumb"><a href="../index.html">Содержание</a><span aria-hidden="true">/</span>Глава 01</p>
+<h1>Что такое Model Context Protocol (MCP)?</h1>
+<div class="source-links"><a href="https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro">Оригинал ↗</a>
+<a href="../../ru/01-intro.md" download>Перевод .md</a><a href="../../original/01-intro.md" download>Оригинал .md</a></div>
+</header><details class="mobile-toc"><summary>На этой странице</summary><a class="h2" href="#what-can-mcp-enable">Что позволяет делать MCP</a><a class="h2" href="#why-does-mcp-matter">Зачем нужен MCP</a><a class="h2" href="#broad-ecosystem-support">Поддержка в экосистеме</a><a class="h2" href="#start-building">Начать разработку</a><a class="h2" href="#learn-more">Дополнительные материалы</a><a class="h2" href="#community">Сообщество</a><a class="h2" href="#questions">Вопросы для самопроверки</a></details><article class="article">
+<p>MCP (Model Context Protocol) — открытый стандарт для подключения ИИ-приложений к внешним системам.</p>
+<p>Через MCP такие приложения, как Claude или ChatGPT, могут обращаться к источникам данных (локальным файлам, базам данных), использовать инструменты (поиск, калькуляторы) и выполнять рабочие процессы по готовым промптам. Так приложения получают нужные сведения и могут действовать с учётом этого контекста.</p>
+<p>MCP можно сравнить с USB-C. USB-C задаёт единый способ подключения электронных устройств, а MCP — единый способ подключения ИИ-приложений к внешним системам.</p>
+<p><span class="intro-diagram" role="img" aria-label="ИИ-приложения обмениваются данными и вызывают внешние инструменты через MCP"><span>ИИ-приложения<br><small>Чаты, IDE и агенты</small></span><b>↔</b><span class="protocol">MCP</span><b>↔</b><span>Внешние системы<br><small>Данные и инструменты</small></span></span></p>
+<h2 id="what-can-mcp-enable">Что позволяет делать MCP</h2>
+<ul>
+<li>Агенты могут получить доступ к вашему Календарю Google и Notion, действуя как более персонализированный искусственный помощник.</li>
+<li>Claude Code может создать целое веб-приложение, используя дизайн Figma.</li>
+<li>Корпоративные чат-боты могут подключаться к нескольким базам данных в организации, предоставляя пользователям возможность анализировать данные с помощью чата.</li>
+<li>Модели AI могут создавать 3D-проекты в Blender и распечатывать их на 3D-принтере.</li>
+</ul>
+<h2 id="why-does-mcp-matter">Зачем нужен MCP</h2>
+<p>Польза MCP зависит от вашей роли в экосистеме.</p>
+<ul>
+<li><strong>Разработчики</strong>: MCP сокращает время и сложность разработки при создании или интеграции с приложением или агентом искусственного интеллекта.</li>
+<li><strong>ИИ-приложения и агенты</strong>: MCP предоставляет им доступ к экосистеме источников данных, инструментов и приложений, что расширяет их возможности и улучшает качество обслуживания конечных пользователей.</li>
+<li><strong>Пользователи</strong>: MCP приводит к созданию более функциональных приложений или агентов искусственного интеллекта, которые могут получать доступ к пользовательским данным и выполнять действия от имени пользователя, когда это необходимо.</li>
+</ul>
+<h2 id="broad-ecosystem-support">Поддержка в экосистеме</h2>
+<p>MCP — это открытый протокол, поддерживаемый широким спектром клиентов и серверов. Помощники искусственного интеллекта, такие как <a href="https://claude.com/docs/connectors/building">Claude</a> и <a href="https://developers.openai.com/api/docs/mcp/">ChatGPT</a>, инструменты разработки, такие как <a href="https://code.visualstudio.com/docs/copilot/chat/mcp-servers">Visual Studio Code</a>, <a href="https://cursor.com/docs/context/mcp">Cursor</a>, <a href="https://docs.mcpjam.com/getting-started">MCPJam</a> и многие другие, поддерживают MCP, что упрощает сборку один раз и интеграцию повсюду.</p>
+<h2 id="start-building">Начать разработку</h2>
+<blockquote>
+<p><a href="09-build-server.html">Создание серверов</a></p>
+<p>Создайте серверы MCP для предоставления доступа к вашим данным и инструментам.</p>
+</blockquote>
+<blockquote>
+<p><a href="10-build-client.html">Создание клиентов</a></p>
+<p>Разработка приложений, подключающихся к серверам MCP.</p>
+</blockquote>
+<blockquote>
+<p><a href="https://modelcontextprotocol.io/extensions/apps/overview.md">Создание приложений MCP</a></p>
+<p>Создавайте интерактивные приложения, которые работают внутри клиентов AI.</p>
+</blockquote>
+<h2 id="learn-more">Дополнительные материалы</h2>
+<blockquote>
+<p><a href="02-architecture.html">Архитектура</a></p>
+<p>Изучите основные концепции и архитектуру MCP.</p>
+</blockquote>
+<blockquote>
+<p><a href="https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices.md">Безопасность</a></p>
+<p>Понимание вопросов безопасности и рекомендаций по использованию MCP.</p>
+</blockquote>
+<h2 id="community">Сообщество</h2>
+<blockquote>
+<p><a href="https://modelcontextprotocol.io/community/contributing.md">Как внести вклад</a></p>
+<p>Узнайте, как принять участие и внести свой вклад в MCP.</p>
+</blockquote>
+<p>Эта документация создана и размещена на <a href="https://mintlify.com">Mintlify</a>, платформе документации для разработчиков.</p>
+<h2 id="questions">Вопросы для самопроверки</h2>
+<ol>
+<li>Какие три типа внешних возможностей перечислены во введении? Приведите по одному примеру для каждого.</li>
+<li>Как стандартное подключение помогает разработчику, который хочет использовать один сервис в нескольких ИИ-приложениях?</li>
+<li>Ассистент планирует встречу с учётом занятости участников. Какие данные и действия мог бы предоставить MCP-сервер в этом сценарии?</li>
+<li>Чем возможность вызвать инструмент отличается от доступа к данным через MCP?</li>
+</ol>
+</article>
+<nav class="pagination" aria-label="Соседние главы"><a href="02-architecture.html"><small>Следующая глава →</small>Обзор архитектуры</a></nav>
+<footer>Перевод документации Model Context Protocol · <a href="../index.html#sources">Об источниках</a></footer>
+</main>
+<aside class="toc"><nav aria-label="На этой странице"><p>На этой странице</p><a class="h2" href="#what-can-mcp-enable">Что позволяет делать MCP</a><a class="h2" href="#why-does-mcp-matter">Зачем нужен MCP</a><a class="h2" href="#broad-ecosystem-support">Поддержка в экосистеме</a><a class="h2" href="#start-building">Начать разработку</a><a class="h2" href="#learn-more">Дополнительные материалы</a><a class="h2" href="#community">Сообщество</a><a class="h2" href="#questions">Вопросы для самопроверки</a></nav></aside>
+</div></body></html>

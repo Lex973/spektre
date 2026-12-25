@@ -1,0 +1,2645 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Создание клиента MCP · MCP на русском</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script defer src="../assets/reader.js"></script>
+</head><body>
+<a class="skip" href="#main">К содержанию</a>
+<header class="top"><a class="brand" href="../index.html"><span class="mark" aria-hidden="true">M</span><strong>MCP</strong><span>на русском</span></a>
+<span class="edition">Редакция 2026-07-28</span><button class="menu" type="button" aria-controls="chapters" aria-expanded="false">Главы</button></header>
+<div class="layout">
+<aside class="sidebar" id="chapters"><nav aria-label="Главы">
+<label class="filter"><span>Найти главу</span><input type="search" placeholder="Например, версии" data-filter></label>
+<p class="no-results" data-no-results hidden>Главы не найдены.</p><div class="nav-group"><p>Введение</p><a href="../chapters/01-intro.html"><span class="num">01</span>Что такое MCP?</a></div><div class="nav-group"><p>Как устроен MCP</p><a href="../chapters/02-architecture.html"><span class="num">02</span>Обзор архитектуры</a><a href="../chapters/03-server-concepts.html"><span class="num">03</span>Серверы MCP</a><a href="../chapters/04-client-concepts.html"><span class="num">04</span>Клиенты MCP</a><a href="../chapters/05-versioning.html"><span class="num">05</span>Версии протокола</a></div><div class="nav-group"><p>Практика</p><a href="../chapters/06-connect-local-servers.html"><span class="num">06</span>Подключение локального сервера</a><a href="../chapters/07-connect-remote-servers.html"><span class="num">07</span>Подключение удалённого сервера</a><a href="../chapters/08-build-with-agent-skills.html"><span class="num">08</span>Разработка с навыками агентов</a><a href="../chapters/09-build-server.html"><span class="num">09</span>Создание MCP-сервера</a><a href="../chapters/10-build-client.html" aria-current="page"><span class="num">10</span>Создание MCP-клиента</a></div>
+</nav></aside>
+<main id="main">
+<header class="chapter-head">
+<p class="crumb"><a href="../index.html">Содержание</a><span aria-hidden="true">/</span>Глава 10</p>
+<h1>Создание клиента MCP</h1>
+<div class="source-links"><a href="https://modelcontextprotocol.io/docs/2026-07-28/develop/build-client">Оригинал ↗</a>
+<a href="../../ru/10-build-client.md" download>Перевод .md</a><a href="../../original/10-build-client.md" download>Оригинал .md</a></div>
+</header><details class="mobile-toc"><summary>На этой странице</summary><a class="h2" href="#next-steps">Следующие шаги</a><a class="h2" href="#questions">Вопросы для самопроверки</a></details><article class="article">
+<blockquote>
+<p>Начните создавать собственный клиент, который может интегрироваться со всеми серверами MCP.</p>
+</blockquote>
+<p>В этом руководстве вы узнаете, как создать клиент чат-бота на базе LLM, который подключается к серверам MCP.</p>
+<p>Прежде чем приступить к работе, полезно изучить наше руководство <a href="09-build-server.html">Создание сервера MCP</a>, чтобы вы могли понять, как взаимодействуют клиенты и серверы.</p>
+<nav class="tabs" aria-label="Языки программирования"><a href="#lang-python" data-language="python">Python</a><a href="#lang-typescript" data-language="typescript">TypeScript</a><a href="#lang-java" data-language="java">Java</a><a href="#lang-kotlin" data-language="kotlin">Kotlin</a><a href="#lang-csharp" data-language="csharp">C#</a><a href="#lang-ruby" data-language="ruby">Ruby</a><a href="#lang-rust" data-language="rust">Rust</a></nav><div class="panels"><section class="language" id="lang-python" data-panel="python"><h2 class="language-title">Python</h2><p><a href="https://github.com/modelcontextprotocol/quickstart-resources/tree/main/mcp-client-python">Полный код этого руководства можно найти здесь.</a></p>
+<h2 id="system-requirements">Системные требования</h2>
+<p>Перед началом убедитесь, что ваша система соответствует этим требованиям:</p>
+<ul>
+<li>компьютер с macOS, Windows или Linux</li>
+<li>Установлена последняя версия Python</li>
+<li>Установлена последняя версия <code>uv</code>.</li>
+<li>Вы должны использовать <a href="https://github.com/modelcontextprotocol/python-sdk">Python MCP SDK</a> 2.0.0 или выше (см. <a href="https://py.sdk.modelcontextprotocol.io/">документацию SDK</a>)</li>
+</ul>
+<h2 id="setting-up-your-environment">Настройка среды</h2>
+<p>Сначала создайте новый проект Python с помощью <code>uv</code>:</p>
+<pre><code class="language-bash"># Create project directory
+uv init mcp-client
+cd mcp-client
+
+# Create virtual environment
+uv venv
+
+# Activate virtual environment
+source .venv/bin/activate
+
+# Install required packages
+uv add mcp anthropic python-dotenv
+
+# Remove boilerplate files
+rm main.py
+
+# Create our main file
+touch client.py
+</code></pre>
+<pre><code class="language-powershell"># Create project directory
+uv init mcp-client
+cd mcp-client
+
+# Create virtual environment
+uv venv
+
+# Activate virtual environment
+.venv\Scripts\activate
+
+# Install required packages
+uv add mcp anthropic python-dotenv
+
+# Remove boilerplate files
+del main.py
+
+# Create our main file
+new-item client.py
+</code></pre>
+<h2 id="setting-up-your-api-key">Настройка ключа API</h2>
+<p>Вам понадобится ключ Anthropic API из <a href="https://console.anthropic.com/settings/keys">Anthropic Console</a>.</p>
+<p>Создайте файл <code>.env</code> для его хранения:</p>
+<pre><code class="language-bash">echo &quot;ANTHROPIC_API_KEY=your-api-key-goes-here&quot; &gt; .env
+</code></pre>
+<p>Добавьте <code>.env</code> к вашему <code>.gitignore</code>:</p>
+<pre><code class="language-bash">echo &quot;.env&quot; &gt;&gt; .gitignore
+</code></pre>
+<blockquote>
+<p><strong>Внимание</strong></p>
+<p>Обеспечьте безопасность вашего <code>ANTHROPIC_API_KEY</code>!</p>
+</blockquote>
+<h2 id="creating-the-client">Создание клиента</h2>
+<h3 id="imports-and-setup">Импорт и настройка</h3>
+<p>Во-первых, давайте настроим импорт и остальные части общих файлов:</p>
+<pre><code class="language-python">import asyncio
+import sys
+
+from mcp import Client, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from mcp_types import TextContent
+
+from anthropic import Anthropic
+from dotenv import load_dotenv
+
+load_dotenv()  # load environment variables from .env
+
+MODEL = &quot;claude-haiku-5-5&quot;
+# The model thinks adaptively unless told otherwise, and max_tokens caps thinking
+# plus the reply, so leave room for both.
+MAX_TOKENS = 10000
+MAX_TOOL_TURNS = 10
+anthropic = Anthropic()
+</code></pre>
+<p><code>Client</code> — это единственный объект, через который ваша программа взаимодействует с сервером. Перечисление инструментов, вызов одного из них, чтение ресурса: каждый из них является его методом.</p>
+<h3 id="server-connection-management">Управление подключениями к серверу</h3>
+<p>Далее разберемся, какой процесс запускать для данного серверного скрипта:</p>
+<pre><code class="language-python">def server_params(server_script_path: str) -&gt; StdioServerParameters:
+    &quot;&quot;&quot;Describe the subprocess that runs an MCP server
+
+    Args:
+        server_script_path: Path to the server script (.py or .js)
+    &quot;&quot;&quot;
+    if server_script_path.endswith(&quot;.py&quot;):
+        command = &quot;python&quot;
+    elif server_script_path.endswith(&quot;.js&quot;):
+        command = &quot;node&quot;
+    else:
+        raise ValueError(&quot;Server script must be a .py or .js file&quot;)
+
+    return StdioServerParameters(command=command, args=[server_script_path])
+</code></pre>
+<p><code>StdioServerParameters</code> — это конфигурация, а не соединение. <code>stdio_client()</code> превращает его в транспорт stdio, а <code>Client</code> открывает этот транспорт, когда вы входите в его блок <code>async with</code>. Мы сделаем и то, и другое в <code>main()</code>.</p>
+<h3 id="query-processing-logic">Логика обработки запросов</h3>
+<p>Теперь давайте добавим основные функции для обработки запросов и обработки вызовов инструментов:</p>
+<pre><code class="language-python">async def process_query(client: Client, query: str) -&gt; str:
+    &quot;&quot;&quot;Process a query using Claude and available tools&quot;&quot;&quot;
+    messages = [
+        {
+            &quot;role&quot;: &quot;user&quot;,
+            &quot;content&quot;: query
+        }
+    ]
+
+    tool_list = await client.list_tools()
+    available_tools = [{
+        &quot;name&quot;: tool.name,
+        &quot;description&quot;: tool.description,
+        &quot;input_schema&quot;: tool.input_schema
+    } for tool in tool_list.tools]
+
+    final_text = []
+
+    # Initial Claude API call
+    response = anthropic.messages.create(
+        model=MODEL,
+        max_tokens=MAX_TOKENS,
+        messages=messages,
+        tools=available_tools
+    )
+
+    for _ in range(MAX_TOOL_TURNS):
+        # Process response and collect tool calls
+        tool_uses = []
+        for content in response.content:
+            if content.type == 'text':
+                final_text.append(content.text)
+            elif content.type == 'tool_use':
+                tool_uses.append(content)
+
+        if not tool_uses:
+            return &quot;\n&quot;.join(final_text)
+
+        tool_results = []
+        for tool_use in tool_uses:
+            # Execute tool call
+            result = await client.call_tool(tool_use.name, tool_use.input)
+            final_text.append(f&quot;[Calling tool {tool_use.name} with args {tool_use.input}]&quot;)
+
+            tool_results.append({
+                &quot;type&quot;: &quot;tool_result&quot;,
+                &quot;tool_use_id&quot;: tool_use.id,
+                &quot;content&quot;: &quot;\n&quot;.join(
+                    block.text
+                    for block in result.content
+                    if isinstance(block, TextContent)
+                ),
+                &quot;is_error&quot;: result.is_error
+            })
+
+        # Replay the assistant turn as returned, then answer all of its
+        # tool calls in a single user message
+        messages.append({&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: response.content})
+        messages.append({&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: tool_results})
+
+        # Get next response from Claude
+        response = anthropic.messages.create(
+            model=MODEL,
+            max_tokens=MAX_TOKENS,
+            messages=messages,
+            tools=available_tools
+        )
+
+    # The turn cap was hit. Keep the last response's text. If it asked for
+    # more tools, say they were not run.
+    final_text.extend(content.text for content in response.content if content.type == 'text')
+    if any(content.type == 'tool_use' for content in response.content):
+        final_text.append(f&quot;[Stopped after {MAX_TOOL_TURNS} tool-use turns]&quot;)
+    return &quot;\n&quot;.join(final_text)
+</code></pre>
+<p><code>call_tool</code> возвращает <code>CallToolResult</code>. Его <code>content</code> представляет собой список блоков, поэтому перед чтением <code>.text</code> мы сужаем его до <code>TextContent</code>. Инструмент, который вызывает, не поднимает здесь: он отвечает с установленным <code>is_error</code>, и передача этого флага позволяет Claude прочитать сообщение и попробовать что-то еще.</p>
+<p>Каждый ход воспроизводит сообщение помощника точно так, как его вернул Claude, включая блоки мышления, и отвечает на каждый блок <code>tool_use</code> этого хода в одном пользовательском сообщении. API сообщений отклоняет разговор, в котором эти двое не совпадают. <code>tools</code> выполняется при каждом вызове, поэтому Claude может продолжать вызывать инструменты, и цикл выполняется до тех пор, пока Claude не ответит без вызова или не будет достигнут <code>MAX_TOOL_TURNS</code>, после чего клиент сообщает, что он остановился.</p>
+<h3 id="interactive-chat-interface">Интерфейс интерактивного чата</h3>
+<p>Теперь добавим цикл чата:</p>
+<pre><code class="language-python">async def chat_loop(client: Client) -&gt; None:
+    &quot;&quot;&quot;Run an interactive chat loop&quot;&quot;&quot;
+    print(&quot;\nMCP Client Started!&quot;)
+    print(&quot;Type your queries or 'quit' to exit.&quot;)
+
+    while True:
+        try:
+            query = (await asyncio.to_thread(input, &quot;\nQuery: &quot;)).strip()
+        except EOFError:
+            break
+
+        if query.lower() == 'quit':
+            break
+
+        try:
+            response = await process_query(client, query)
+            print(&quot;\n&quot; + response)
+        except Exception as e:
+            print(f&quot;\nError: {e}&quot;)
+</code></pre>
+<p><code>input()</code> блокируется, поэтому он выполняется в рабочем потоке. Это позволяет циклу событий оставаться свободным для обслуживания соединения во время ввода.</p>
+<h3 id="main-entry-point">Основная точка входа</h3>
+<p>Наконец, мы добавим основную логику выполнения:</p>
+<pre><code class="language-python">async def main() -&gt; None:
+    if len(sys.argv) &lt; 2:
+        print(&quot;Usage: uv run client.py &lt;path_to_server_script&gt;&quot;)
+        sys.exit(1)
+
+    async with Client(stdio_client(server_params(sys.argv[1]))) as client:
+        tool_list = await client.list_tools()
+        tool_names = [tool.name for tool in tool_list.tools]
+        print(&quot;\nConnected to server with tools:&quot;, tool_names)
+
+        await chat_loop(client)
+
+
+if __name__ == &quot;__main__&quot;:
+    asyncio.run(main())
+</code></pre>
+<p>Этот <code>async with</code> — это весь жизненный цикл соединения. Ввод в него запускает сервер и согласовывает с ним версию протокола; оставление его отключается и завершает подпроцесс. Руками закрывать нечего.</p>
+<p>Полный файл <code>client.py</code> можно найти <a href="https://github.com/modelcontextprotocol/quickstart-resources/blob/main/mcp-client-python/client.py">здесь</a>.</p>
+<h2 id="key-components-explained">Объяснение ключевых компонентов</h2>
+<h3 id="1-client-initialization">1. Инициализация клиента</h3>
+<ul>
+<li>Один <code>Client</code> несет соединение, а <code>async with</code> — весь его жизненный цикл.</li>
+<li>Нет пары подключения/закрытия для вызова, и потом нечего очищать</li>
+<li>Настраивает клиент Anthropic для взаимодействия с Claude.</li>
+</ul>
+<h3 id="2-server-connection">2. Подключение к серверу</h3>
+<ul>
+<li>Поддерживает серверы Python и Node.js.</li>
+<li>Проверяет тип сценария сервера.</li>
+<li>Запускает сервер как подпроцесс и обращается к нему через stdio.</li>
+<li>Перечисляет доступные инструменты после открытия соединения.</li>
+</ul>
+<h3 id="3-query-processing">3. Обработка запросов</h3>
+<ul>
+<li>Начинает новый диалог для каждого запроса.</li>
+<li>Обрабатывает ответы Claude и вызовы инструментов.</li>
+<li>Выполняет каждый вызов инструмента за ход, а затем отвечает на все вызовы в одном сообщении.</li>
+<li>Продолжает цикл, пока Claude запрашивает инструменты, до <code>MAX_TOOL_TURNS</code></li>
+<li>Объединяет результаты в последовательный ответ</li>
+</ul>
+<h3 id="4-interactive-interface">4. Интерактивный интерфейс</h3>
+<ul>
+<li>Предоставляет простой интерфейс командной строки.</li>
+<li>Обрабатывает ввод пользователя и отображает ответы.</li>
+<li>Включает базовую обработку ошибок.</li>
+<li>Позволяет плавный выход.</li>
+</ul>
+<h3 id="5-resource-management">5. Управление ресурсами</h3>
+<ul>
+<li>Выход из блока <code>async with</code> приводит к отключению и остановке подпроцесса сервера.</li>
+<li>Сообщается об ошибке запроса без завершения сеанса</li>
+<li>При вводе <code>quit</code> или закрытии стандартного ввода происходит чистый выход.</li>
+</ul>
+<h2 id="common-customization-points">Общие точки настройки</h2>
+<ol>
+<li><strong>Обращение с инструментом</strong>
+<ul>
+<li>Измените <code>process_query()</code> для работы с определенными типами инструментов.</li>
+<li>Отрегулируйте <code>MAX_TOOL_TURNS</code>, чтобы разрешить большее или меньшее количество вызовов инструментов на каждый запрос.</li>
+<li>Добавлена пользовательская обработка ошибок для вызовов инструментов.</li>
+<li>Внедрить форматирование ответа для конкретного инструмента.</li>
+</ul>
+</li>
+<li><strong>Обработка ответов</strong>
+<ul>
+<li>Настройте форматирование результатов инструмента.</li>
+<li>Добавить фильтрацию или преобразование ответов</li>
+<li>Внедрить пользовательское ведение журнала.</li>
+</ul>
+</li>
+<li><strong>Пользовательский интерфейс</strong>
+<ul>
+<li>Добавьте графический интерфейс или веб-интерфейс.</li>
+<li>Реализовать расширенный вывод на консоль.</li>
+<li>Добавить историю команд или автозаполнение</li>
+</ul>
+</li>
+</ol>
+<h2 id="running-the-client">Запуск клиента</h2>
+<p>Чтобы запустить клиент с любым сервером MCP:</p>
+<pre><code class="language-bash">uv run client.py path/to/server.py # python server
+uv run client.py path/to/build/index.js # node server
+</code></pre>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Если вы продолжаете <a href="https://github.com/modelcontextprotocol/quickstart-resources/tree/main/weather-server-python">учебник по погоде из краткого руководства по серверу</a>, ваша команда может выглядеть примерно так: <code>uv run client.py .../quickstart-resources/weather-server-python/weather.py</code></p>
+</blockquote>
+<p>Клиент:</p>
+<ol>
+<li>Подключиться к указанному серверу</li>
+<li>Список доступных инструментов</li>
+<li>Начните сеанс интерактивного чата, где вы сможете:
+<ul>
+<li>Введите запросы</li>
+<li>См. исполнения инструмента</li>
+<li>Получить ответы от Claude</li>
+</ul>
+</li>
+</ol>
+<p>Вот пример того, как это должно выглядеть при подключении к погодному серверу из краткого руководства по серверу:</p>
+<p><a class="source-image" href="https://modelcontextprotocol.io/docs/2026-07-28/develop/build-client" title="Иллюстрация к примеру">Иллюстрация в оригинале ↗</a></p>
+<h2 id="how-it-works">Как это работает</h2>
+<p>Когда вы отправляете запрос:</p>
+<ol>
+<li>Клиент получает список доступных инструментов с сервера.</li>
+<li>Ваш запрос отправляется Claude вместе с описаниями инструментов.</li>
+<li>Claude решает, какие инструменты (если есть) использовать</li>
+<li>Клиент выполняет любые запрошенные вызовы инструментов через сервер.</li>
+<li>Результаты отправляются обратно Claude, и шаги с 3 по 5 повторяются, пока Claude продолжает запрашивать инструменты, вплоть до <code>MAX_TOOL_TURNS</code>.</li>
+<li>Claude обеспечивает ответ на естественном языке</li>
+<li>Вам будет показан ответ</li>
+</ol>
+<h2 id="best-practices">Лучшие практики</h2>
+<ol>
+<li><strong>Обработка ошибок</strong>
+<ul>
+<li>Проверьте <code>result.is_error</code> вместо того, чтобы ожидать, что неисправный инструмент поднимет</li>
+<li>Сохраняйте цикл инструмента ограниченным, чтобы запрос, который никогда не завершается, все равно возвращался.</li>
+<li>Предоставлять осмысленные сообщения об ошибках.</li>
+<li>Грамотное решение проблем с подключением</li>
+</ul>
+</li>
+<li><strong>Управление ресурсами</strong>
+<ul>
+<li>Разрешить блоку <code>async with</code> владеть соединением.</li>
+<li>Держите его открытым до тех пор, пока вам нужен сервер.</li>
+<li>Обработка отключений сервера</li>
+</ul>
+</li>
+<li><strong>Безопасность</strong>
+<ul>
+<li>Надежное хранение ключей API в <code>.env</code></li>
+<li>Проверка ответов сервера</li>
+<li>Будьте осторожны с разрешениями для инструментов.</li>
+</ul>
+</li>
+<li><strong>Имена инструментов</strong>
+<ul>
+<li>Имена инструментов можно проверить по <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools.md#tool-names">формату из спецификации</a></li>
+<li>Если имя инструмента соответствует указанному формату, оно не должно пройти проверку клиентом MCP.</li>
+</ul>
+</li>
+</ol>
+<h2 id="troubleshooting">Устранение неполадок</h2>
+<h3 id="server-path-issues">Проблемы с путем к серверу</h3>
+<ul>
+<li>Дважды проверьте правильность пути к скрипту вашего сервера.</li>
+<li>Используйте абсолютный путь, если относительный путь не работает.</li>
+<li>Для пользователей Windows обязательно используйте в пути косую черту (/) или экранированную обратную косую черту (\).</li>
+<li>Убедитесь, что файл сервера имеет правильное расширение (.py для Python или .js для Node.js).</li>
+</ul>
+<p>Пример правильного использования пути:</p>
+<pre><code class="language-bash"># Relative path
+uv run client.py ./server/weather.py
+
+# Absolute path
+uv run client.py /Users/username/projects/mcp-server/weather.py
+
+# Windows path (either format works)
+uv run client.py C:/projects/mcp-server/weather.py
+uv run client.py C:\\projects\\mcp-server\\weather.py
+</code></pre>
+<h3 id="response-timing">Время ответа</h3>
+<ul>
+<li>Возвращение первого ответа может занять до 30 секунд.</li>
+<li>Это нормально и происходит, когда:
+<ul>
+<li>Сервер инициализируется.</li>
+<li>Claude обрабатывает запрос</li>
+<li>Инструменты выполняются</li>
+</ul>
+</li>
+<li>Последующие ответы обычно выполняются быстрее.</li>
+<li>Не прерывайте процесс в течение этого начального периода ожидания.</li>
+</ul>
+<h3 id="common-error-messages">Распространенные сообщения об ошибках</h3>
+<p>Если вы видите:</p>
+<ul>
+<li><code>FileNotFoundError</code>: убедитесь, что команда (<code>python</code>, <code>node</code>) доступна.</li>
+<li><code>Connection closed</code>: проверьте путь к серверу и запустите команду сервера напрямую, чтобы проверить, запускается ли она.</li>
+<li><code>Tool execution failed</code>: убедитесь, что установлены необходимые переменные среды инструмента.</li>
+<li><code>Timeout error</code>: рассмотрите возможность повышения <code>read_timeout_seconds</code> на <code>Client</code>.</li>
+</ul>
+</section><section class="language" id="lang-typescript" data-panel="typescript"><h2 class="language-title">TypeScript</h2><p><a href="https://github.com/modelcontextprotocol/quickstart-resources/tree/main/mcp-client-typescript">Полный код этого руководства можно найти здесь.</a></p>
+<h2 id="system-requirements-2">Системные требования</h2>
+<p>Перед началом убедитесь, что ваша система соответствует этим требованиям:</p>
+<ul>
+<li>компьютер с macOS, Windows или Linux</li>
+<li>Установлен Node.js 20 или выше</li>
+<li>Установлена последняя версия <code>npm</code>.</li>
+<li>Антропный API-ключ (Claude)</li>
+</ul>
+<h2 id="setting-up-your-environment-2">Настройка среды</h2>
+<p>Для начала давайте создадим и настроим наш проект:</p>
+<pre><code class="language-bash"># Create project directory
+mkdir mcp-client-typescript
+cd mcp-client-typescript
+
+# Initialize npm project
+npm init -y
+
+# Install dependencies
+npm install @anthropic-ai/sdk @modelcontextprotocol/client dotenv
+
+# Install dev dependencies
+npm install -D @types/node typescript
+
+# Create source file
+touch index.ts
+</code></pre>
+<pre><code class="language-powershell"># Create project directory
+md mcp-client-typescript
+cd mcp-client-typescript
+
+# Initialize npm project
+npm init -y
+
+# Install dependencies
+npm install @anthropic-ai/sdk @modelcontextprotocol/client dotenv
+
+# Install dev dependencies
+npm install -D @types/node typescript
+
+# Create source file
+new-item index.ts
+</code></pre>
+<p>Обновите свой <code>package.json</code>, чтобы установить <code>type: &quot;module&quot;</code> и скрипт сборки:</p>
+<pre><code class="language-json">{
+  &quot;type&quot;: &quot;module&quot;,
+  &quot;scripts&quot;: {
+    &quot;build&quot;: &quot;tsc &amp;&amp; node -e \&quot;require('fs').chmodSync('build/index.js', '755')\&quot;&quot;
+  }
+}
+</code></pre>
+<p>Создайте <code>tsconfig.json</code> в корне вашего проекта:</p>
+<pre><code class="language-json">{
+  &quot;compilerOptions&quot;: {
+    &quot;target&quot;: &quot;ES2022&quot;,
+    &quot;module&quot;: &quot;Node16&quot;,
+    &quot;moduleResolution&quot;: &quot;Node16&quot;,
+    &quot;types&quot;: [&quot;node&quot;],
+    &quot;outDir&quot;: &quot;./build&quot;,
+    &quot;rootDir&quot;: &quot;./&quot;,
+    &quot;strict&quot;: true,
+    &quot;esModuleInterop&quot;: true,
+    &quot;skipLibCheck&quot;: true,
+    &quot;forceConsistentCasingInFileNames&quot;: true
+  },
+  &quot;include&quot;: [&quot;index.ts&quot;],
+  &quot;exclude&quot;: [&quot;node_modules&quot;]
+}
+</code></pre>
+<h2 id="setting-up-your-api-key-2">Настройка ключа API</h2>
+<p>Вам понадобится ключ Anthropic API из <a href="https://console.anthropic.com/settings/keys">Anthropic Console</a>.</p>
+<p>Создайте файл <code>.env</code> для его хранения:</p>
+<pre><code class="language-bash">echo &quot;ANTHROPIC_API_KEY=&lt;your key here&gt;&quot; &gt; .env
+</code></pre>
+<p>Добавьте <code>.env</code> к вашему <code>.gitignore</code>:</p>
+<pre><code class="language-bash">echo &quot;.env&quot; &gt;&gt; .gitignore
+</code></pre>
+<blockquote>
+<p><strong>Внимание</strong></p>
+<p>Обеспечьте безопасность вашего <code>ANTHROPIC_API_KEY</code>!</p>
+</blockquote>
+<h2 id="creating-the-client-2">Создание клиента</h2>
+<h3 id="basic-client-structure">Базовая структура клиента</h3>
+<p>Сначала давайте настроим импорт и создадим базовый клиентский класс в <code>index.ts</code>:</p>
+<pre><code class="language-typescript">import { Anthropic } from &quot;@anthropic-ai/sdk&quot;;
+import {
+  ContentBlockParam,
+  MessageParam,
+  Tool,
+  ToolResultBlockParam,
+  ToolUseBlock,
+} from &quot;@anthropic-ai/sdk/resources/messages/messages.mjs&quot;;
+import { Client } from &quot;@modelcontextprotocol/client&quot;;
+import { StdioClientTransport } from &quot;@modelcontextprotocol/client/stdio&quot;;
+import readline from &quot;readline/promises&quot;;
+import dotenv from &quot;dotenv&quot;;
+
+dotenv.config();
+
+const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
+if (!ANTHROPIC_API_KEY) {
+  throw new Error(&quot;ANTHROPIC_API_KEY is not set&quot;);
+}
+
+const MODEL = &quot;claude-haiku-5-5&quot;;
+// The model thinks adaptively unless told otherwise, and max_tokens caps
+// thinking plus the reply, so leave room for both.
+const MAX_TOKENS = 10000;
+const MAX_TOOL_TURNS = 10;
+
+class MCPClient {
+  private mcp: Client;
+  private anthropic: Anthropic;
+  private transport: StdioClientTransport | null = null;
+  private tools: Tool[] = [];
+
+  constructor() {
+    this.anthropic = new Anthropic({
+      apiKey: ANTHROPIC_API_KEY,
+    });
+    // 'auto' probes server/discover, falling back to the 2025-11-25 handshake.
+    // The SDK's default is 'legacy'.
+    this.mcp = new Client(
+      { name: &quot;mcp-client-cli&quot;, version: &quot;1.0.0&quot; },
+      { versionNegotiation: { mode: &quot;auto&quot; } },
+    );
+  }
+  // methods will go here
+}
+</code></pre>
+<h3 id="server-connection-management-2">Управление подключениями к серверу</h3>
+<p>Далее мы реализуем метод подключения к серверу MCP:</p>
+<pre><code class="language-typescript">async connectToServer(serverScriptPath: string) {
+  try {
+    const isJs = serverScriptPath.endsWith(&quot;.js&quot;);
+    const isPy = serverScriptPath.endsWith(&quot;.py&quot;);
+    if (!isJs &amp;&amp; !isPy) {
+      throw new Error(&quot;Server script must be a .js or .py file&quot;);
+    }
+    const command = isPy
+      ? process.platform === &quot;win32&quot;
+        ? &quot;python&quot;
+        : &quot;python3&quot;
+      : process.execPath;
+
+    this.transport = new StdioClientTransport({
+      command,
+      args: [serverScriptPath],
+    });
+    await this.mcp.connect(this.transport);
+
+    const toolsResult = await this.mcp.listTools();
+    this.tools = toolsResult.tools.map((tool) =&gt; {
+      return {
+        name: tool.name,
+        description: tool.description,
+        input_schema: tool.inputSchema,
+      };
+    });
+    console.log(
+      &quot;Connected to server with tools:&quot;,
+      this.tools.map(({ name }) =&gt; name)
+    );
+  } catch (e) {
+    console.log(&quot;Failed to connect to MCP server: &quot;, e);
+    throw e;
+  }
+}
+</code></pre>
+<h3 id="query-processing-logic-2">Логика обработки запросов</h3>
+<p>Теперь давайте добавим основные функции для обработки запросов и обработки вызовов инструментов:</p>
+<pre><code class="language-typescript">async processQuery(query: string) {
+  const messages: MessageParam[] = [
+    {
+      role: &quot;user&quot;,
+      content: query,
+    },
+  ];
+
+  let response = await this.anthropic.messages.create({
+    model: MODEL,
+    max_tokens: MAX_TOKENS,
+    messages,
+    tools: this.tools,
+  });
+
+  const finalText: string[] = [];
+
+  for (let turn = 0; turn &lt; MAX_TOOL_TURNS; turn++) {
+    const toolUses: ToolUseBlock[] = [];
+
+    for (const block of response.content) {
+      if (block.type === &quot;text&quot;) {
+        finalText.push(block.text);
+      } else if (block.type === &quot;tool_use&quot;) {
+        toolUses.push(block);
+      }
+    }
+
+    if (toolUses.length === 0) {
+      return finalText.join(&quot;\n&quot;);
+    }
+
+    const toolResults: ToolResultBlockParam[] = [];
+    for (const toolUse of toolUses) {
+      const toolArgs = toolUse.input as { [x: string]: unknown } | undefined;
+      finalText.push(
+        `[Calling tool ${toolUse.name} with args ${JSON.stringify(toolArgs)}]`
+      );
+
+      const result = await this.mcp.callTool({
+        name: toolUse.name,
+        arguments: toolArgs,
+      });
+
+      toolResults.push({
+        type: &quot;tool_result&quot;,
+        tool_use_id: toolUse.id,
+        content: result.content
+          .filter((block) =&gt; block.type === &quot;text&quot;)
+          .map((block) =&gt; block.text)
+          .join(&quot;\n&quot;),
+        is_error: result.isError === true,
+      });
+    }
+
+    messages.push({
+      role: &quot;assistant&quot;,
+      content: response.content as unknown as ContentBlockParam[],
+    });
+    messages.push({ role: &quot;user&quot;, content: toolResults });
+
+    response = await this.anthropic.messages.create({
+      model: MODEL,
+      max_tokens: MAX_TOKENS,
+      messages,
+      tools: this.tools,
+    });
+  }
+
+  // The turn cap was hit. Keep the last response's text. If it asked for
+  // more tools, say they were not run.
+  let wantsTools = false;
+  for (const block of response.content) {
+    if (block.type === &quot;text&quot;) {
+      finalText.push(block.text);
+    } else if (block.type === &quot;tool_use&quot;) {
+      wantsTools = true;
+    }
+  }
+  if (wantsTools) {
+    finalText.push(`[Stopped after ${MAX_TOOL_TURNS} tool-use turns]`);
+  }
+  return finalText.join(&quot;\n&quot;);
+}
+</code></pre>
+<p>Каждый ход собирает каждый блок <code>tool_use</code> перед вызовом сервера, затем отправляет весь ход помощника обратно в том виде, в каком он был возвращен (включая мыслительные блоки), за которым следует одно пользовательское сообщение, содержащее блок <code>tool_result</code> для каждого вызова. <code>callTool</code> возвращает <code>CallToolResult</code>, <code>content</code> которого представляет собой список блоков, поэтому код сужается до блоков <code>text</code> перед чтением <code>.text</code>. Инструмент, который дает сбой, сюда не выдает: он отвечает с установленным <code>isError</code>, и передача этого флага как <code>is_error</code> позволяет Claude прочитать сообщение и попробовать что-то еще. Каждый запрос содержит <code>tools</code>, поэтому Claude может продолжать вызывать инструменты до тех пор, пока не будет получен ответ, вплоть до раундов <code>MAX_TOOL_TURNS</code>.</p>
+<h3 id="interactive-chat-interface-2">Интерфейс интерактивного чата</h3>
+<p>Теперь мы добавим цикл чата и функцию очистки:</p>
+<pre><code class="language-typescript">async chatLoop() {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  // rl.question() doesn't reject on stdin EOF on its own. Wire its close
+  // event to an AbortSignal so EOF (Ctrl-D) and SIGINT both unblock it.
+  const ac = new AbortController();
+  const onClose = () =&gt; ac.abort();
+  rl.on(&quot;close&quot;, onClose);
+  const onSigint = () =&gt; rl.close();
+  process.once(&quot;SIGINT&quot;, onSigint);
+
+  try {
+    console.log(&quot;\nMCP Client Started!&quot;);
+    console.log(&quot;Type your queries or 'quit' to exit.&quot;);
+
+    while (true) {
+      let message: string;
+      try {
+        message = await rl.question(&quot;\nQuery: &quot;, { signal: ac.signal });
+      } catch {
+        break;
+      }
+
+      if (message.toLowerCase() === &quot;quit&quot;) {
+        break;
+      }
+      const response = await this.processQuery(message);
+      console.log(&quot;\n&quot; + response);
+    }
+  } finally {
+    process.off(&quot;SIGINT&quot;, onSigint);
+    rl.off(&quot;close&quot;, onClose);
+    rl.close();
+  }
+}
+
+async cleanup() {
+  await this.mcp.close();
+}
+</code></pre>
+<p>Закрытие стандартного ввода (Ctrl-D) или нажатие Ctrl-C прерывает ожидающий <code>rl.question()</code> и выходит из цикла, поэтому клиент достигает <code>cleanup()</code> и завершает работу со статусом 0 вместо сбоя с <code>ERR_USE_AFTER_CLOSE</code>.</p>
+<h3 id="main-entry-point-2">Основная точка входа</h3>
+<p>Наконец, мы добавим основную логику выполнения:</p>
+<pre><code class="language-typescript">async function main() {
+  if (process.argv.length &lt; 3) {
+    console.log(&quot;Usage: node build/index.js &lt;path_to_server_script&gt;&quot;);
+    return;
+  }
+  const mcpClient = new MCPClient();
+  try {
+    await mcpClient.connectToServer(process.argv[2]);
+    await mcpClient.chatLoop();
+  } catch (e) {
+    console.error(&quot;Error:&quot;, e);
+    await mcpClient.cleanup();
+    process.exit(1);
+  } finally {
+    await mcpClient.cleanup();
+    process.exit(0);
+  }
+}
+
+main();
+</code></pre>
+<h2 id="running-the-client-2">Запуск клиента</h2>
+<p>Чтобы запустить клиент с любым сервером MCP:</p>
+<pre><code class="language-bash"># Build TypeScript
+npm run build
+
+# Run the client
+node build/index.js path/to/server.py # python server
+node build/index.js path/to/build/index.js # node server
+</code></pre>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Если вы продолжаете <a href="https://github.com/modelcontextprotocol/quickstart-resources/tree/main/weather-server-typescript">учебник по погоде из краткого руководства по серверу</a>, ваша команда может выглядеть примерно так: <code>node build/index.js .../quickstart-resources/weather-server-typescript/build/index.js</code></p>
+</blockquote>
+<p><strong>Клиент будет:</strong></p>
+<ol>
+<li>Подключиться к указанному серверу</li>
+<li>Список доступных инструментов</li>
+<li>Начните сеанс интерактивного чата, где вы сможете:
+<ul>
+<li>Введите запросы</li>
+<li>См. исполнения инструмента</li>
+<li>Получить ответы от Claude</li>
+</ul>
+</li>
+</ol>
+<h2 id="how-it-works-2">Как это работает</h2>
+<p>Когда вы отправляете запрос:</p>
+<ol>
+<li>Клиент получает список доступных инструментов с сервера.</li>
+<li>Ваш запрос отправляется Claude вместе с описаниями инструментов.</li>
+<li>Claude решает, какие инструменты (если есть) использовать</li>
+<li>Клиент выполняет каждый запрошенный вызов инструмента через сервер.</li>
+<li>Помощник поворачивается, и все результаты инструментов возвращаются Claude одним запросом, а инструменты снова прикрепляются.</li>
+<li>Claude либо запрашивает дополнительные инструменты (цикл допускает до <code>MAX_TOOL_TURNS</code> раундов), либо предоставляет ответ на естественном языке.</li>
+<li>Вам будет показан ответ</li>
+</ol>
+<h2 id="best-practices-2">Лучшие практики</h2>
+<ol>
+<li><strong>Обработка ошибок</strong>
+<ul>
+<li>Используйте систему типов TypeScript для лучшего обнаружения ошибок.</li>
+<li>Проверьте <code>result.isError</code> вместо того, чтобы ожидать, что неисправный инструмент выдаст ошибку.</li>
+<li>Предоставление осмысленных сообщений об ошибках.</li>
+<li>Грамотное решение проблем с подключением</li>
+</ul>
+</li>
+<li><strong>Безопасность</strong>
+<ul>
+<li>Надежное хранение ключей API в <code>.env</code></li>
+<li>Проверка ответов сервера</li>
+<li>Будьте осторожны с разрешениями для инструментов.</li>
+</ul>
+</li>
+</ol>
+<h2 id="troubleshooting-2">Устранение неполадок</h2>
+<h3 id="server-path-issues-2">Проблемы с путем к серверу</h3>
+<ul>
+<li>Дважды проверьте правильность пути к скрипту вашего сервера.</li>
+<li>Используйте абсолютный путь, если относительный путь не работает.</li>
+<li>Для пользователей Windows обязательно используйте в пути косую черту (/) или экранированную обратную косую черту (\).</li>
+<li>Убедитесь, что файл сервера имеет правильное расширение (.js для Node.js или .py для Python).</li>
+</ul>
+<p>Пример правильного использования пути:</p>
+<pre><code class="language-bash"># Relative path
+node build/index.js ./server/build/index.js
+
+# Absolute path
+node build/index.js /Users/username/projects/mcp-server/build/index.js
+
+# Windows path (either format works)
+node build/index.js C:/projects/mcp-server/build/index.js
+node build/index.js C:\\projects\\mcp-server\\build\\index.js
+</code></pre>
+<h3 id="response-timing-2">Время ответа</h3>
+<ul>
+<li>Для возврата первого ответа может потребоваться до 30 секунд.</li>
+<li>Это нормально и происходит, когда:
+<ul>
+<li>Сервер инициализируется.</li>
+<li>Claude обрабатывает запрос</li>
+<li>Инструменты выполняются</li>
+</ul>
+</li>
+<li>Последующие ответы обычно выполняются быстрее.</li>
+<li>Не прерывайте процесс в течение этого начального периода ожидания.</li>
+</ul>
+<h3 id="common-error-messages-2">Распространенные сообщения об ошибках</h3>
+<p>Если вы видите:</p>
+<ul>
+<li><code>Error: Cannot find module</code>: проверьте папку сборки и убедитесь, что компиляция TypeScript прошла успешно.</li>
+<li><code>Connection closed</code>: проверьте путь к серверу и запустите команду сервера напрямую, чтобы проверить, запускается ли она.</li>
+<li><code>Tool execution failed</code>: убедитесь, что установлены необходимые переменные среды инструмента.</li>
+<li><code>ANTHROPIC_API_KEY is not set</code>: проверьте файл .env и переменные среды.</li>
+<li><code>TypeError</code>: убедитесь, что вы используете правильные типы аргументов инструмента.</li>
+<li><code>BadRequestError</code>: убедитесь, что у вас достаточно кредитов для доступа к Anthropic API.</li>
+</ul>
+</section><section class="language" id="lang-java" data-panel="java"><h2 class="language-title">Java</h2><blockquote>
+<p><strong>Примечание</strong></p>
+<p>Этот клиент использует протокол MCP версии 2025-11-25, поддерживаемый последней стабильной версией Java SDK. Он подключается к серверам, которые принимают эту версию, но не к серверам, которые принимают только 28 июля 2026 г. См. раздел <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning.md#backward-compatibility-with-initialization-based-versions">обратная совместимость</a>.</p>
+</blockquote>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Это краткая демонстрационная версия, основанная на автоматической настройке Spring AI MCP и средствах запуска загрузки.
+Чтобы узнать, как создавать синхронизированные и асинхронные клиенты MCP вручную, обратитесь к документации <a href="https://java.sdk.modelcontextprotocol.io/">Java SDK Client</a>.</p>
+</blockquote>
+<p>В этом примере показано, как создать интерактивного чат-бота, который сочетает в себе протокол контекста модели Spring AI (MCP) с <a href="https://github.com/modelcontextprotocol/servers-archived/tree/main/src/brave-search">сервером Brave Search MCP</a>. Приложение создает диалоговый интерфейс на основе модели искусственного интеллекта Claude от Anthropic, который может выполнять поиск в Интернете с помощью Brave Search, обеспечивая взаимодействие на естественном языке с веб-данными в реальном времени.
+<a href="https://github.com/spring-projects/spring-ai-examples/tree/main/model-context-protocol/web-search/brave-chatbot">Полный код этого руководства можно найти здесь.</a></p>
+<h2 id="system-requirements-3">Системные требования</h2>
+<p>Прежде чем начать, убедитесь, что ваша система соответствует этим требованиям:</p>
+<ul>
+<li>Java 17 или выше</li>
+<li>Maven 3.6+</li>
+<li>НПМ</li>
+<li>Антропный API-ключ (Claude)</li>
+<li>API-ключ Brave Search</li>
+</ul>
+<h2 id="setting-up-your-environment-3">Настройка среды</h2>
+<ol>
+<li>
+<p>Установите <a href="https://docs.npmjs.com/downloading-and-installing-node-js-and-npm">npm</a>, который включает <code>npx</code>.</p>
+</li>
+<li>
+<p>Клонируйте репозиторий:</p>
+<pre><code class="language-bash">git clone https://github.com/spring-projects/spring-ai-examples.git
+cd spring-ai-examples/model-context-protocol/web-search/brave-chatbot
+</code></pre>
+</li>
+<li>
+<p>Настройте ключи API:</p>
+<pre><code class="language-bash">export ANTHROPIC_API_KEY='your-anthropic-api-key-here'
+export BRAVE_API_KEY='your-brave-api-key-here'
+</code></pre>
+</li>
+<li>
+<p>Создайте приложение:</p>
+<pre><code class="language-bash">./mvnw clean install
+</code></pre>
+</li>
+<li>
+<p>Запустите приложение с помощью Maven:</p>
+<pre><code class="language-bash">./mvnw spring-boot:run
+</code></pre>
+</li>
+</ol>
+<blockquote>
+<p><strong>Внимание</strong></p>
+<p>Обязательно храните ключи <code>ANTHROPIC_API_KEY</code> и <code>BRAVE_API_KEY</code> в безопасности!</p>
+</blockquote>
+<h2 id="how-it-works-3">Как это работает</h2>
+<p>Приложение интегрирует Spring AI с сервером Brave Search MCP посредством нескольких компонентов:</p>
+<h3 id="mcp-client-configuration">Конфигурация клиента MCP</h3>
+<ol>
+<li>Необходимые зависимости в pom.xml:</li>
+</ol>
+<pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.ai&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-ai-starter-mcp-client&lt;/artifactId&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.ai&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-ai-starter-model-anthropic&lt;/artifactId&gt;
+&lt;/dependency&gt;
+</code></pre>
+<ol start="2">
+<li>Свойства приложения (application.yml):</li>
+</ol>
+<pre><code class="language-yml">spring:
+  ai:
+    mcp:
+      client:
+        enabled: true
+        name: brave-search-client
+        version: 1.0.0
+        type: SYNC
+        request-timeout: 20s
+        stdio:
+          servers-configuration: classpath:/mcp-servers-config.json
+        toolcallback:
+          enabled: true
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY}
+</code></pre>
+<p>Это активирует <code>spring-ai-starter-mcp-client</code> для создания одного или нескольких <code>McpClient</code> на основе предоставленной конфигурации сервера.
+Свойство <code>spring.ai.mcp.client.toolcallback.enabled=true</code> включает механизм обратного вызова инструмента, который автоматически регистрирует все инструменты MCP как инструменты Spring AI.
+Он включен по умолчанию.</p>
+<ol start="3">
+<li>Конфигурация сервера MCP (<code>mcp-servers-config.json</code>):</li>
+</ol>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;brave-search&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [&quot;-y&quot;, &quot;@modelcontextprotocol/server-brave-search@0.6.2&quot;],
+      &quot;env&quot;: {
+        &quot;BRAVE_API_KEY&quot;: &quot;&lt;PUT YOUR BRAVE API KEY&gt;&quot;
+      }
+    }
+  }
+}
+</code></pre>
+<h3 id="chat-implementation">Реализация чата</h3>
+<p>Чат-бот реализован с использованием ChatClient Spring AI с интеграцией инструмента MCP:</p>
+<pre><code class="language-java">var chatClient = chatClientBuilder
+    .defaultSystem(&quot;You are useful assistant, expert in AI and Java.&quot;)
+    .defaultTools(SyncMcpToolCallbackProvider.builder().mcpClients(mcpSyncClients).build())
+    .defaultAdvisors(MessageChatMemoryAdvisor.builder(MessageWindowChatMemory.builder().build()).build())
+    .build();
+</code></pre>
+<p>Ключевые особенности:</p>
+<ul>
+<li>Использует модель Claude AI для понимания естественного языка</li>
+<li>интегрирует Brave Search через MCP для возможности веб-поиска в реальном времени.</li>
+<li>Поддерживает память разговоров с помощью MessageWindowChatMemory.</li>
+<li>Запускается как интерактивное приложение командной строки.</li>
+</ul>
+<h3 id="build-and-run">Сборка и запуск</h3>
+<pre><code class="language-bash">./mvnw clean install
+java -jar ./target/ai-mcp-brave-chatbot-0.0.1-SNAPSHOT.jar
+</code></pre>
+<p>или</p>
+<pre><code class="language-bash">./mvnw spring-boot:run
+</code></pre>
+<p>Приложение начнет интерактивный сеанс чата, где вы сможете задавать вопросы. Чат-бот будет использовать Brave Search, когда ему потребуется найти информацию в Интернете, чтобы ответить на ваши запросы.</p>
+<p>Чат-бот может:</p>
+<ul>
+<li>Отвечайте на вопросы, используя встроенные знания.</li>
+<li>Выполняйте поиск в Интернете, когда это необходимо, с помощью Brave Search.</li>
+<li>Помните контекст предыдущих сообщений в беседе.</li>
+<li>Объедините информацию из нескольких источников, чтобы дать исчерпывающие ответы.</li>
+</ul>
+<h3 id="advanced-configuration">Расширенная конфигурация</h3>
+<p>Клиент MCP поддерживает дополнительные параметры конфигурации:</p>
+<ul>
+<li>Настройка клиента с помощью bean-компонентов <code>McpClientCustomizer&lt;McpClient.SyncSpec&gt;</code> или <code>McpClientCustomizer&lt;McpClient.AsyncSpec&gt;</code>.</li>
+<li>Несколько клиентов с несколькими типами транспорта: <code>STDIO</code> и Streamable HTTP.</li>
+<li>Интеграция со средой выполнения инструментов Spring AI</li>
+<li>Автоматическая инициализация клиента и управление жизненным циклом</li>
+</ul>
+<p>Чтобы подключиться к удаленному серверу MCP через Streamable HTTP, настройте URL-адрес подключения:</p>
+<pre><code class="language-properties">spring.ai.mcp.client.streamable-http.connections.server1.url=http://localhost:8080
+</code></pre>
+<p>Для приложений на основе WebFlux вместо этого можно использовать стартер WebFlux:</p>
+<pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.ai&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-ai-starter-mcp-client-webflux&lt;/artifactId&gt;
+&lt;/dependency&gt;
+</code></pre>
+<p>Обеспечивает аналогичную функциональность, но использует реализацию транспорта Streamable HTTP на основе WebFlux, рекомендуемую для производственных развертываний.</p>
+</section><section class="language" id="lang-kotlin" data-panel="kotlin"><h2 class="language-title">Kotlin</h2><blockquote>
+<p><strong>Примечание</strong></p>
+<p>Этот клиент использует протокол MCP версии 2025-11-25, поддерживаемый последней стабильной версией Kotlin SDK. Он подключается к серверам, которые принимают эту версию, но не к серверам, которые принимают только 28 июля 2026 г. См. раздел <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning.md#backward-compatibility-with-initialization-based-versions">обратная совместимость</a>.</p>
+</blockquote>
+<p><a href="https://github.com/modelcontextprotocol/kotlin-sdk/tree/main/samples/kotlin-mcp-client">Полный код этого руководства можно найти здесь.</a></p>
+<h2 id="system-requirements-4">Системные требования</h2>
+<p>Перед началом убедитесь, что ваша система соответствует этим требованиям:</p>
+<ul>
+<li>JDK 17 или более поздней версии</li>
+<li>Антропный API-ключ (Claude)</li>
+</ul>
+<h2 id="setting-up-your-environment-4">Настройка среды</h2>
+<p>Сначала давайте установим <code>java</code> и <code>gradle</code>, если вы еще этого не сделали.
+Вы можете скачать <code>java</code> с <a href="https://www.oracle.com/java/technologies/downloads/">официального сайта Oracle JDK</a>.
+Проверьте установку <code>java</code>:</p>
+<pre><code class="language-bash">java --version
+</code></pre>
+<p>Теперь давайте создадим и настроим ваш проект:</p>
+<pre><code class="language-bash"># Create a new directory for our project
+mkdir kotlin-mcp-client
+cd kotlin-mcp-client
+
+# Initialize a new kotlin project
+gradle init
+</code></pre>
+<pre><code class="language-powershell"># Create a new directory for our project
+md kotlin-mcp-client
+cd kotlin-mcp-client
+# Initialize a new kotlin project
+gradle init
+</code></pre>
+<p>После запуска <code>gradle init</code> выберите <strong>Application</strong> в качестве типа проекта и <strong>Kotlin</strong> в качестве языка программирования.</p>
+<p>Альтернативно вы можете создать приложение Kotlin с помощью <a href="https://kotlinlang.org/docs/jvm-get-started.html">мастера проектов IntelliJ IDEA</a>.</p>
+<p>После создания проекта замените содержимое вашего <code>build.gradle.kts</code> на:</p>
+<pre><code class="language-kotlin">// Check latest versions at https://github.com/modelcontextprotocol/kotlin-sdk/releases
+val mcpVersion = &quot;0.16.0&quot;
+val ktorVersion = &quot;3.2.3&quot;
+val anthropicVersion = &quot;2.15.0&quot;
+val slf4jVersion = &quot;2.0.17&quot;
+
+plugins {
+    kotlin(&quot;jvm&quot;) version &quot;2.3.20&quot;
+    id(&quot;com.gradleup.shadow&quot;) version &quot;8.3.9&quot;
+    application
+}
+
+version = &quot;0.1.0&quot;
+
+repositories {
+    mavenCentral()
+}
+
+application {
+    mainClass.set(&quot;MainKt&quot;)
+}
+
+dependencies {
+    implementation(&quot;io.modelcontextprotocol:kotlin-sdk:$mcpVersion&quot;)
+    implementation(&quot;io.ktor:ktor-client-cio:$ktorVersion&quot;)
+    implementation(&quot;com.anthropic:anthropic-java:$anthropicVersion&quot;)
+    implementation(&quot;org.slf4j:slf4j-simple:$slf4jVersion&quot;)
+}
+</code></pre>
+<p>Убедитесь, что все настроено правильно:</p>
+<pre><code class="language-bash">./gradlew build
+</code></pre>
+<h2 id="setting-up-your-api-key-3">Настройка ключа API</h2>
+<p>Вам понадобится ключ Anthropic API из <a href="https://console.anthropic.com/settings/keys">Anthropic Console</a>.</p>
+<p>Настройте ключ API:</p>
+<pre><code class="language-bash">export ANTHROPIC_API_KEY='your-anthropic-api-key-here'
+</code></pre>
+<blockquote>
+<p><strong>Внимание</strong></p>
+<p>Обеспечьте безопасность вашего <code>ANTHROPIC_API_KEY</code>!</p>
+</blockquote>
+<h2 id="creating-the-client-3">Создание клиента</h2>
+<h3 id="basic-client-structure-2">Базовая структура клиента</h3>
+<p>Сначала давайте создадим базовый клиентский класс:</p>
+<pre><code class="language-kotlin">private const val MODEL = &quot;claude-haiku-5-5&quot;
+// The model thinks adaptively unless told otherwise, and max_tokens caps thinking
+// plus the reply, so leave room for both.
+private const val MAX_TOKENS = 10_000L
+private const val MAX_TOOL_TURNS = 10
+
+class MCPClient(apiKey: String) : AutoCloseable {
+    private val anthropic = AnthropicOkHttpClient.builder()
+        .apiKey(apiKey)
+        .build()
+
+  private val mcp: Client = Client(
+        clientInfo = Implementation(name = &quot;mcp-client-cli&quot;, version = &quot;1.0.0&quot;)
+  )
+    private var serverProcess: Process? = null
+    private lateinit var tools: List&lt;ToolUnion&gt;
+
+    // methods will go here
+
+    override fun close() {
+        runBlocking {
+            mcp.close()
+        }
+        serverProcess?.destroy()
+        anthropic.close()
+    }
+}
+</code></pre>
+<h3 id="server-connection-management-3">Управление подключением к серверу</h3>
+<p>Далее мы реализуем метод подключения к серверу MCP:</p>
+<pre><code class="language-kotlin">suspend fun connectToServer(serverScriptPath: String) {
+    val command = buildList {
+        when (serverScriptPath.substringAfterLast(&quot;.&quot;)) {
+            &quot;js&quot; -&gt; add(&quot;node&quot;)
+            &quot;py&quot; -&gt; add(if (System.getProperty(&quot;os.name&quot;).lowercase().contains(&quot;win&quot;)) &quot;python&quot; else &quot;python3&quot;)
+            &quot;jar&quot; -&gt; addAll(listOf(&quot;java&quot;, &quot;-jar&quot;))
+            else -&gt; throw IllegalArgumentException(&quot;Server script must be a .js, .py or .jar file&quot;)
+        }
+        add(serverScriptPath)
+    }
+
+    val process = ProcessBuilder(command).start()
+    serverProcess = process
+
+    val transport = StdioClientTransport(
+        input = process.inputStream.asSource().buffered(),
+        output = process.outputStream.asSink().buffered(),
+    )
+
+    mcp.connect(transport)
+
+    val toolsResult = mcp.listTools()
+    tools = toolsResult.tools.map { tool -&gt;
+        ToolUnion.ofTool(
+            Tool.builder()
+                .name(tool.name)
+                .description(tool.description ?: &quot;&quot;)
+                .inputSchema(
+                    Tool.InputSchema.builder()
+                        .type(JsonValue.from(tool.inputSchema.type))
+                        .properties(tool.inputSchema.properties?.toJsonValue() ?: EmptyJsonObject.toJsonValue())
+                        .putAdditionalProperty(&quot;required&quot;, JsonValue.from(tool.inputSchema.required))
+                        .build(),
+                )
+                .build(),
+        )
+    }
+    println(&quot;Connected to server with tools: ${tools.joinToString(&quot;, &quot;) { it.tool().get().name() }}&quot;)
+}
+</code></pre>
+<blockquote>
+<h4 id="jsonobjecttojsonvalue-helper">Помощник JsonObject.toJsonValue()</h4>
+<p>Этот помощник преобразует kotlinx.serialization <code>JsonObject</code> в Anthropic SDK <code>JsonValue</code> с помощью Jackson:</p>
+<pre><code class="language-kotlin">private fun JsonObject.toJsonValue(): JsonValue {
+    val mapper = ObjectMapper()
+    val node = mapper.readTree(this.toString())
+    return JsonValue.fromJsonNode(node)
+}
+</code></pre>
+</blockquote>
+<h3 id="query-processing-logic-3">Логика обработки запросов</h3>
+<p>Теперь давайте добавим основные функции для обработки запросов и обработки вызовов инструментов. Claude может запросить несколько инструментов за один ход и может запросить больше после прочтения их результатов, поэтому клиент запускает цикл: он выполняет каждый запрошенный инструмент, отправляет все результаты обратно в одном сообщении и повторяет до тех пор, пока Claude не ответит без вызовов инструментов или не будет достигнуто <code>MAX_TOOL_TURNS</code>:</p>
+<pre><code class="language-kotlin">suspend fun processQuery(query: String): String {
+    val messages = mutableListOf(
+        MessageParam.builder()
+            .role(MessageParam.Role.USER)
+            .content(query)
+            .build(),
+    )
+
+    var response = anthropic.messages().create(
+        MessageCreateParams.builder()
+            .model(MODEL)
+            .maxTokens(MAX_TOKENS)
+            .messages(messages)
+            .tools(tools)
+            .build(),
+    )
+
+    val finalText = mutableListOf&lt;String&gt;()
+
+    repeat(MAX_TOOL_TURNS) {
+        val toolUses = mutableListOf&lt;ToolUseBlock&gt;()
+        response.content().forEach { block -&gt;
+            when {
+                block.isText() -&gt; finalText.add(block.text().get().text())
+                block.isToolUse() -&gt; toolUses.add(block.toolUse().get())
+            }
+        }
+
+        if (toolUses.isEmpty()) return finalText.joinToString(&quot;\n&quot;)
+
+        val toolResults = toolUses.map { toolUse -&gt;
+            val toolArgs = toolUse._input().convert(object : TypeReference&lt;Map&lt;String, JsonValue&gt;&gt;() {})
+            finalText.add(&quot;[Calling tool ${toolUse.name()} with args $toolArgs]&quot;)
+
+            val result = mcp.callTool(
+                name = toolUse.name(),
+                arguments = toolArgs ?: emptyMap(),
+            )
+
+            // content is a list of block types, so forward only the text ones. MCP
+            // and Anthropic block shapes differ, so other kinds need converting.
+            ContentBlockParam.ofToolResult(
+                ToolResultBlockParam.builder()
+                    .toolUseId(toolUse.id())
+                    .content(result.content.filterIsInstance&lt;TextContent&gt;().joinToString(&quot;\n&quot;) { it.text })
+                    .apply { if (result.isError == true) isError(true) }
+                    .build(),
+            )
+        }
+
+        // Replay the full assistant turn, tool_use blocks included, then send
+        // every tool result of this turn in one user message.
+        messages.add(
+            MessageParam.builder()
+                .role(MessageParam.Role.ASSISTANT)
+                .contentOfBlockParams(response.content().map { it.toParam() })
+                .build(),
+        )
+        messages.add(
+            MessageParam.builder()
+                .role(MessageParam.Role.USER)
+                .contentOfBlockParams(toolResults)
+                .build(),
+        )
+
+        response = anthropic.messages().create(
+            MessageCreateParams.builder()
+                .model(MODEL)
+                .maxTokens(MAX_TOKENS)
+                .messages(messages)
+                .tools(tools)
+                .build(),
+        )
+    }
+
+    // The turn cap was hit. Keep the last response's text. If it asked for
+    // more tools, say they were not run.
+    var wantsTools = false
+    response.content().forEach { block -&gt;
+        when {
+            block.isText() -&gt; finalText.add(block.text().get().text())
+            block.isToolUse() -&gt; wantsTools = true
+        }
+    }
+    if (wantsTools) finalText.add(&quot;[Stopped after $MAX_TOOL_TURNS tool-use turns]&quot;)
+
+    return finalText.joinToString(&quot;\n&quot;)
+}
+</code></pre>
+<p><code>callTool</code> возвращает <code>CallToolResult</code>. Его <code>content</code> представляет собой список блоков, поэтому перед чтением <code>.text</code> код сужается до <code>TextContent</code>. Инструмент, который дает сбой, сюда не выдает: он отвечает с установленным <code>isError</code>, и передача этого флага через <code>ToolResultBlockParam</code> позволяет Claude прочитать сообщение и попробовать что-то еще. Каждый результат инструмента содержит <code>id</code> блока <code>tool_use</code>, на который он отвечает, и ход помощника возвращается точно так же, как и был возвращен, поэтому разговор остается действительным для следующего вызова.</p>
+<h3 id="interactive-chat">Интерактивный чат</h3>
+<p>Добавим цикл чата:</p>
+<pre><code class="language-kotlin">suspend fun chatLoop() {
+    println(&quot;\nMCP Client Started!&quot;)
+    println(&quot;Type your queries or 'quit' to exit.&quot;)
+
+    while (true) {
+        print(&quot;\nQuery: &quot;)
+        val message = readlnOrNull() ?: break
+        if (message.trim().lowercase() == &quot;quit&quot;) break
+
+        try {
+            val response = processQuery(message)
+            println(&quot;\n$response&quot;)
+        } catch (e: Exception) {
+            println(&quot;\nError: ${e.message}&quot;)
+        }
+    }
+}
+</code></pre>
+<h3 id="main-entry-point-3">Основная точка входа</h3>
+<p>Наконец, мы добавим основную функцию выполнения:</p>
+<pre><code class="language-kotlin">fun main(args: Array&lt;String&gt;) = runBlocking {
+    require(args.isNotEmpty()) { &quot;Usage: java -jar &lt;path&gt; &lt;path_to_server_script&gt;&quot; }
+
+    val apiKey = System.getenv(&quot;ANTHROPIC_API_KEY&quot;)
+    require(!apiKey.isNullOrBlank()) { &quot;ANTHROPIC_API_KEY environment variable is not set&quot; }
+
+    val client = MCPClient(apiKey)
+    client.use {
+        client.connectToServer(args.first())
+        client.chatLoop()
+    }
+}
+</code></pre>
+<h2 id="running-the-client-3">Запуск клиента</h2>
+<p>Чтобы запустить клиент с любым сервером MCP:</p>
+<pre><code class="language-bash">./gradlew build
+
+# Run the client
+java -jar build/libs/kotlin-mcp-client-0.1.0-all.jar path/to/server.jar # JVM server
+java -jar build/libs/kotlin-mcp-client-0.1.0-all.jar path/to/server.py  # Python server
+java -jar build/libs/kotlin-mcp-client-0.1.0-all.jar path/to/build/index.js # Node server
+</code></pre>
+<p>Альтернативно вы можете запустить напрямую с Gradle:</p>
+<pre><code class="language-bash">./gradlew run --args=&quot;path/to/server.jar&quot;
+</code></pre>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Если вы продолжаете изучать погоду из краткого руководства по серверу, ваша команда может выглядеть примерно так: <code>java -jar build/libs/kotlin-mcp-client-0.1.0-all.jar .../samples/weather-stdio-server/build/libs/weather-stdio-server-0.1.0-all.jar</code></p>
+</blockquote>
+<p><strong>Клиент будет:</strong></p>
+<ol>
+<li>Подключиться к указанному серверу.</li>
+<li>Список доступных инструментов</li>
+<li>Начните сеанс интерактивного чата, где вы сможете:
+<ul>
+<li>Введите запросы</li>
+<li>См. исполнения инструмента</li>
+<li>Получить ответы от Claude</li>
+</ul>
+</li>
+</ol>
+<h2 id="how-it-works-4">Как это работает</h2>
+<p>Вот схема рабочего процесса высокого уровня:</p>
+<figure class="diagram"><img src="../assets/diagram-10.png" alt="Диаграмма из главы «Создание MCP-клиента»"><details><summary>Исходный код схемы</summary><pre><code class="language-mermaid">---
+config:
+    theme: neutral
+---
+sequenceDiagram
+    actor User
+    participant Client
+    participant Claude
+    participant MCP_Server as MCP Server
+    participant Tools
+
+    User-&gt;&gt;Client: Send query
+    Client&lt;&lt;-&gt;&gt;MCP_Server: Get available tools
+    Client-&gt;&gt;Claude: Send query with tool descriptions
+    loop Until Claude answers without tool_use blocks, or MAX_TOOL_TURNS is reached
+        Claude--&gt;&gt;Client: Return tool_use blocks
+        Client-&gt;&gt;MCP_Server: Request every tool execution
+        MCP_Server-&gt;&gt;Tools: Execute chosen tools
+        Tools--&gt;&gt;MCP_Server: Return results
+        MCP_Server--&gt;&gt;Client: Send results
+        Client-&gt;&gt;Claude: Replay assistant turn, send all tool results in one message
+    end
+    Claude--&gt;&gt;Client: Provide final response
+    Client--&gt;&gt;User: Display response
+</code></pre></details></figure>
+<p>Когда вы отправляете запрос:</p>
+<ol>
+<li>Клиент получает список доступных инструментов с сервера.</li>
+<li>Ваш запрос отправляется Claude вместе с описаниями инструментов.</li>
+<li>Claude решает, какие инструменты (если есть) использовать</li>
+<li>Клиент выполняет каждый запрошенный вызов инструмента через сервер и пересылает флаг <code>isError</code> любого неудачного вызова.</li>
+<li>Клиент повторяет ход помощника и отправляет все результаты работы инструмента обратно Claude в одном сообщении с снова прикрепленными описаниями инструментов.</li>
+<li>Шаги 3–5 повторяются до тех пор, пока Claude не ответит без вызовов инструментов или не будет достигнута цифра <code>MAX_TOOL_TURNS</code>.</li>
+<li>Вам будет показан ответ</li>
+</ol>
+<h2 id="best-practices-3">Лучшие практики</h2>
+<ol>
+<li><strong>Обработка ошибок</strong>
+<ul>
+<li>Проверяйте <code>result.isError</code> для каждого результата инструмента и пересылайте его с помощью <code>isError(true)</code>, поскольку неисправный инструмент отвечает этим флагом вместо выдачи</li>
+<li>Оставьте <code>MAX_TOOL_TURNS</code> на месте, чтобы запуск, в ходе которого постоянно запрашиваются инструменты, прекращался с видимым сообщением.</li>
+<li>Используйте систему типов Kotlin для явного моделирования ошибок.</li>
+<li>Заключайте внешние инструменты и вызовы API в блоки <code>try-catch</code>, когда возможны исключения.</li>
+<li>Предоставляйте четкие и содержательные сообщения об ошибках.</li>
+<li>Грамотная обработка тайм-аутов сети и проблем с подключением</li>
+</ul>
+</li>
+<li><strong>Безопасность</strong>
+<ul>
+<li>Надежно храните ключи и секреты API в <code>local.properties</code>, переменных среды или менеджерах секретов.</li>
+<li>Проверьте все внешние ответы, чтобы избежать неожиданного или небезопасного использования данных.</li>
+<li>Будьте осторожны с разрешениями и границами доверия при использовании инструментов.</li>
+</ul>
+</li>
+<li><strong>Окружающая среда</strong>
+<ul>
+<li>Установите <code>ANTHROPIC_API_KEY</code> через переменные среды, а не жесткое кодирование</li>
+<li>Используйте файлы <code>.env</code> с соответствующими правилами <code>.gitignore</code> для локальной разработки.</li>
+</ul>
+</li>
+</ol>
+<h2 id="troubleshooting-3">Устранение неполадок</h2>
+<h3 id="server-path-issues-3">Проблемы с путем к серверу</h3>
+<ul>
+<li>Дважды проверьте правильность пути к скрипту вашего сервера.</li>
+<li>Используйте абсолютный путь, если относительный путь не работает.</li>
+<li>Для пользователей Windows обязательно используйте в пути косую черту (/) или экранированную обратную косую черту (\).</li>
+<li>Убедитесь, что установлена необходимая среда выполнения (java для Java, npm для Node.js или uv для Python).</li>
+<li>Убедитесь, что файл сервера имеет правильное расширение (.jar для Java, .js для Node.js или .py для Python).</li>
+</ul>
+<p>Пример правильного использования пути:</p>
+<pre><code class="language-bash"># Relative path
+java -jar build/libs/kotlin-mcp-client-0.1.0-all.jar ./server/build/libs/server.jar
+
+# Absolute path
+java -jar build/libs/kotlin-mcp-client-0.1.0-all.jar /Users/username/projects/mcp-server/build/libs/server.jar
+
+# Windows path (either format works)
+java -jar build/libs/kotlin-mcp-client-0.1.0-all.jar C:/projects/mcp-server/build/libs/server.jar
+java -jar build/libs/kotlin-mcp-client-0.1.0-all.jar C:\\projects\\mcp-server\\build\\libs\\server.jar
+</code></pre>
+<h3 id="build-issues">Проблемы со сборкой</h3>
+<ul>
+<li>Используйте <code>./gradlew build</code> или <code>./gradlew shadowJar</code> (не <code>./gradlew jar</code>), чтобы создать теневой JAR со всеми зависимостями.</li>
+<li>Если вы получаете ошибки версии JDK, убедитесь, что у вас установлен JDK версии 17 или выше.</li>
+</ul>
+<h3 id="response-timing-3">Время ответа</h3>
+<ul>
+<li>Для возврата первого ответа может потребоваться до 30 секунд.</li>
+<li>Это нормально и происходит, когда:
+<ul>
+<li>Сервер инициализируется.</li>
+<li>Claude обрабатывает запрос</li>
+<li>Инструменты выполняются</li>
+</ul>
+</li>
+<li>Последующие ответы обычно выполняются быстрее.</li>
+<li>Не прерывайте процесс в течение этого начального периода ожидания.</li>
+</ul>
+<h3 id="common-error-messages-3">Распространенные сообщения об ошибках</h3>
+<p>Если вы видите:</p>
+<ul>
+<li><code>Connection closed</code>: проверьте путь к серверу и напрямую запустите команду сервера, чтобы проверить, запускается ли она.</li>
+<li><code>Tool execution failed</code>: убедитесь, что установлены необходимые переменные среды инструмента.</li>
+<li><code>[Stopped after 10 tool-use turns]</code>: Claude все еще запрашивал инструменты, когда <code>MAX_TOOL_TURNS</code> закончился, поэтому увеличьте ограничение или сузьте запрос.</li>
+<li><code>ANTHROPIC_API_KEY is not set</code>: проверьте переменные среды.</li>
+</ul>
+</section><section class="language" id="lang-csharp" data-panel="csharp"><h2 class="language-title">C#</h2><p><a href="https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/QuickstartClient">Полный код этого руководства можно найти здесь.</a></p>
+<h2 id="system-requirements-5">Системные требования</h2>
+<p>Перед началом убедитесь, что ваша система соответствует этим требованиям:</p>
+<ul>
+<li>.NET 10.0 или выше</li>
+<li>Антропный API-ключ (Claude)</li>
+<li>Windows, Linux или macOS</li>
+</ul>
+<h2 id="setting-up-your-environment-5">Настройка среды</h2>
+<p>Сначала создайте новый проект .NET:</p>
+<pre><code class="language-bash">dotnet new console -n QuickstartClient
+cd QuickstartClient
+</code></pre>
+<p>Затем добавьте в проект необходимые зависимости:</p>
+<pre><code class="language-bash">dotnet add package ModelContextProtocol
+dotnet add package Anthropic
+dotnet add package Microsoft.Extensions.Hosting
+dotnet add package Microsoft.Extensions.AI
+</code></pre>
+<h2 id="setting-up-your-api-key-4">Настройка ключа API</h2>
+<p>Вам понадобится ключ Anthropic API из <a href="https://console.anthropic.com/settings/keys">Anthropic Console</a>.</p>
+<pre><code class="language-bash">dotnet user-secrets init
+dotnet user-secrets set &quot;ANTHROPIC_API_KEY&quot; &quot;&lt;your key here&gt;&quot;
+</code></pre>
+<h2 id="creating-the-client-4">Создание клиента</h2>
+<h3 id="basic-client-structure-3">Базовая структура клиента</h3>
+<p>Сначала давайте настроим базовый клиентский класс в файле <code>Program.cs</code>:</p>
+<pre><code class="language-csharp">using Anthropic;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using ModelContextProtocol.Client;
+
+var builder = Host.CreateApplicationBuilder(args);
+
+builder.Configuration
+    .AddEnvironmentVariables()
+    .AddUserSecrets&lt;Program&gt;();
+</code></pre>
+<p>Это создает начало консольного приложения .NET, которое может считывать ключ API из секретов пользователя.</p>
+<p>Далее мы настроим клиент MCP:</p>
+<pre><code class="language-csharp">var (command, arguments) = GetCommandAndArguments(args);
+
+var clientTransport = new StdioClientTransport(new()
+{
+    Name = &quot;Demo Server&quot;,
+    Command = command,
+    Arguments = arguments,
+});
+
+await using var mcpClient = await McpClient.CreateAsync(clientTransport);
+
+var tools = await mcpClient.ListToolsAsync();
+foreach (var tool in tools)
+{
+    Console.WriteLine($&quot;Connected to server with tools: {tool.Name}&quot;);
+}
+</code></pre>
+<p>Добавьте эту функцию в конец файла <code>Program.cs</code>:</p>
+<pre><code class="language-csharp">static (string command, string[] arguments) GetCommandAndArguments(string[] args)
+{
+    return args switch
+    {
+        [var script] when script.EndsWith(&quot;.py&quot;) =&gt; (&quot;python&quot;, args),
+        [var script] when script.EndsWith(&quot;.js&quot;) =&gt; (&quot;node&quot;, args),
+        [var script] when Directory.Exists(script) || (File.Exists(script) &amp;&amp; script.EndsWith(&quot;.csproj&quot;)) =&gt; (&quot;dotnet&quot;, [&quot;run&quot;, &quot;--project&quot;, script, &quot;--no-build&quot;]),
+        _ =&gt; throw new NotSupportedException(&quot;An unsupported server script was provided. Supported scripts are .py, .js, or .csproj&quot;)
+    };
+}
+</code></pre>
+<p>При этом создается клиент MCP, который будет подключаться к серверу, указанному в качестве аргумента командной строки. Затем он перечисляет доступные инструменты с подключенного сервера.</p>
+<h3 id="query-processing-logic-4">Логика обработки запросов</h3>
+<p>Теперь давайте добавим основные функции для обработки запросов и обработки вызовов инструментов:</p>
+<pre><code class="language-csharp">using var anthropicClient = new AnthropicClient(new() { ApiKey = builder.Configuration[&quot;ANTHROPIC_API_KEY&quot;] })
+    .AsIChatClient(&quot;claude-haiku-5-5&quot;)
+    .AsBuilder()
+    .UseFunctionInvocation()
+    .Build();
+
+var options = new ChatOptions
+{
+    MaxOutputTokens = 10000,
+    Tools = [.. tools]
+};
+
+Console.ForegroundColor = ConsoleColor.Green;
+Console.WriteLine(&quot;MCP Client Started!&quot;);
+Console.ResetColor();
+
+PromptForInput();
+while(Console.ReadLine() is string query &amp;&amp; !&quot;exit&quot;.Equals(query, StringComparison.OrdinalIgnoreCase))
+{
+    if (string.IsNullOrWhiteSpace(query))
+    {
+        PromptForInput();
+        continue;
+    }
+
+    await foreach (var message in anthropicClient.GetStreamingResponseAsync(query, options))
+    {
+        Console.Write(message);
+    }
+    Console.WriteLine();
+
+    PromptForInput();
+}
+
+static void PromptForInput()
+{
+    Console.WriteLine(&quot;Enter a command (or 'exit' to quit):&quot;);
+    Console.ForegroundColor = ConsoleColor.Cyan;
+    Console.Write(&quot;&gt; &quot;);
+    Console.ResetColor();
+}
+</code></pre>
+<h2 id="key-components-explained-2">Объяснение ключевых компонентов</h2>
+<h3 id="1-client-initialization-2">1. Инициализация клиента</h3>
+<ul>
+<li>Клиент инициализируется с помощью <code>McpClient.CreateAsync()</code>, который устанавливает тип транспорта и команду для запуска сервера.</li>
+</ul>
+<h3 id="2-server-connection-2">2. Подключение к серверу</h3>
+<ul>
+<li>Поддерживает серверы Python, Node.js и .NET.</li>
+<li>Сервер запускается с помощью команды, указанной в аргументах.</li>
+<li>Настраивает использование stdio для связи с сервером.</li>
+<li>Инициализирует сеанс и доступные инструменты.</li>
+</ul>
+<h3 id="3-query-processing-2">3. Обработка запросов</h3>
+<ul>
+<li>Использует <a href="https://learn.microsoft.com/dotnet/ai/ai-extensions">Microsoft.Extensions.AI</a> для клиента чата.</li>
+<li>Настраивает <code>IChatClient</code> на использование автоматического вызова инструмента (функции).</li>
+<li>Клиент считывает вводимые пользователем данные и отправляет их Claude.</li>
+<li>Когда Claude запрашивает инструмент, клиент вызывает его на сервере и отправляет результат обратно Claude.</li>
+<li>Клиент отображает ответ Claude пользователю.</li>
+</ul>
+<h2 id="running-the-client-4">Запуск клиента</h2>
+<p>Чтобы запустить клиент с любым сервером MCP:</p>
+<pre><code class="language-bash">dotnet run -- path/to/server.csproj # dotnet server
+dotnet run -- path/to/server.py # python server
+dotnet run -- path/to/server.js # node server
+</code></pre>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Если вы продолжаете изучать погоду из краткого руководства по серверу, ваша команда может выглядеть примерно так: <code>dotnet run -- path/to/QuickstartWeatherServer</code>.</p>
+</blockquote>
+<p>Клиент:</p>
+<ol>
+<li>Подключиться к указанному серверу.</li>
+<li>Список доступных инструментов</li>
+<li>Начните сеанс интерактивного чата, где вы сможете:
+<ul>
+<li>Введите запросы</li>
+<li>Получить ответы от Claude</li>
+</ul>
+</li>
+<li>Завершите сеанс.</li>
+</ol>
+<p>Вот пример того, как это должно выглядеть при подключении к быстрому запуску сервера погоды:</p>
+<p><a class="source-image" href="https://modelcontextprotocol.io/docs/2026-07-28/develop/build-client" title="Иллюстрация к примеру">Иллюстрация в оригинале ↗</a></p>
+</section><section class="language" id="lang-ruby" data-panel="ruby"><h2 class="language-title">Ruby</h2><p><a href="https://github.com/modelcontextprotocol/quickstart-resources/tree/main/mcp-client-ruby">Полный код этого руководства можно найти здесь.</a></p>
+<h2 id="system-requirements-6">Системные требования</h2>
+<p>Перед началом убедитесь, что ваша система соответствует этим требованиям:</p>
+<ul>
+<li>компьютер с macOS, Windows или Linux</li>
+<li>Установлен Ruby 3.2.0 или выше (требуется <a href="https://github.com/anthropics/anthropic-sdk-ruby">Anthropic SDK</a>)</li>
+<li>Антропный API-ключ (Claude)</li>
+</ul>
+<h2 id="setting-up-your-environment-6">Настройка среды</h2>
+<p>Сначала создайте новый проект Ruby:</p>
+<pre><code class="language-bash"># Create project directory
+mkdir mcp-client
+cd mcp-client
+
+# Create a Gemfile
+bundle init
+
+# Add required dependencies
+bundle add anthropic dotenv mcp
+
+# Create our main file
+touch client.rb
+</code></pre>
+<pre><code class="language-powershell"># Create project directory
+mkdir mcp-client
+cd mcp-client
+
+# Create a Gemfile
+bundle init
+
+# Add required dependencies
+bundle add anthropic dotenv mcp
+
+# Create our main file
+new-item client.rb
+</code></pre>
+<h2 id="setting-up-your-api-key-5">Настройка ключа API</h2>
+<p>Вам понадобится ключ Anthropic API из <a href="https://console.anthropic.com/settings/keys">Anthropic Console</a>.</p>
+<p>Создайте файл <code>.env</code> для его хранения:</p>
+<pre><code class="language-bash">echo &quot;ANTHROPIC_API_KEY=your-api-key-goes-here&quot; &gt; .env
+</code></pre>
+<p>Добавьте <code>.env</code> к вашему <code>.gitignore</code>:</p>
+<pre><code class="language-bash">echo &quot;.env&quot; &gt;&gt; .gitignore
+</code></pre>
+<blockquote>
+<p><strong>Внимание</strong></p>
+<p>Обеспечьте безопасность вашего <code>ANTHROPIC_API_KEY</code>!</p>
+</blockquote>
+<h2 id="creating-the-client-5">Создание клиента</h2>
+<h3 id="basic-client-structure-4">Базовая структура клиента</h3>
+<p>Сначала давайте настроим наши требования и создадим базовый клиентский класс:</p>
+<pre><code class="language-ruby">require &quot;anthropic&quot;
+require &quot;dotenv/load&quot;
+require &quot;json&quot;
+require &quot;mcp&quot;
+
+class MCPClient
+  ANTHROPIC_MODEL = &quot;claude-haiku-5-5&quot;
+  # The model thinks adaptively unless told otherwise, and max_tokens caps thinking
+  # plus the reply, so leave room for both.
+  MAX_TOKENS = 10000
+  MAX_TOOL_TURNS = 10
+
+  def initialize
+    @mcp_client = nil
+    @transport = nil
+    @anthropic_client = nil
+  end
+
+  # methods will go here
+end
+</code></pre>
+<h3 id="server-connection-management-4">Управление подключениями к серверу</h3>
+<p>Далее мы реализуем метод подключения к серверу MCP:</p>
+<pre><code class="language-ruby">def connect_to_server(server_script_path)
+  command = case File.extname(server_script_path)
+  when &quot;.rb&quot;
+    &quot;ruby&quot;
+  when &quot;.py&quot;
+    &quot;python3&quot;
+  when &quot;.js&quot;
+    &quot;node&quot;
+  else
+    raise ArgumentError, &quot;Server script must be a .rb, .py, or .js file.&quot;
+  end
+
+  @transport = MCP::Client::Stdio.new(command: command, args: [server_script_path])
+  @mcp_client = MCP::Client.new(transport: @transport)
+  @mcp_client.connect
+
+  tool_names = @mcp_client.tools.map(&amp;:name)
+  puts &quot;\nConnected to server with tools: #{tool_names}&quot;
+end
+</code></pre>
+<h3 id="query-processing-logic-5">Логика обработки запросов</h3>
+<p>Теперь давайте добавим основные функции для обработки запросов и обработки вызовов инструментов. Каждый ход запускает каждый инструмент, который запрашивает Claude, отправляет все результаты обратно в одном сообщении и снова вызывает Claude с подключенными инструментами, пока Claude не ответит без вызова инструмента или не будет достигнуто <code>MAX_TOOL_TURNS</code>:</p>
+<pre><code class="language-ruby">def process_query(query)
+  messages = [{ role: &quot;user&quot;, content: query }]
+
+  available_tools = @mcp_client.tools.map do |tool|
+    { name: tool.name, description: tool.description, input_schema: tool.input_schema }
+  end
+
+  final_text = []
+
+  # Initial Claude API call with tools.
+  response = chat(messages, available_tools)
+
+  # Keep calling tools until Claude answers without one, up to a cap.
+  MAX_TOOL_TURNS.times do
+    tool_uses = []
+    response.content.each do |block|
+      case block
+      when Anthropic::Models::TextBlock
+        final_text &lt;&lt; block.text
+      when Anthropic::Models::ToolUseBlock
+        tool_uses &lt;&lt; block
+      end
+    end
+
+    return final_text.join(&quot;\n&quot;) if tool_uses.empty?
+
+    # Execute every tool call in this response and collect the results.
+    tool_results = tool_uses.map do |tool_use|
+      result = @mcp_client.call_tool(name: tool_use.name, arguments: tool_use.input)
+      final_text &lt;&lt; &quot;[Calling tool #{tool_use.name} with args #{tool_use.input.to_json}]&quot;
+
+      is_error = result.dig(&quot;result&quot;, &quot;isError&quot;) == true
+
+      # content is a list of block types, so forward only the text ones.
+      tool_result_content = result.dig(&quot;result&quot;, &quot;content&quot;)
+      result_text = if tool_result_content.is_a?(Array)
+        tool_result_content.filter_map { |content_item| content_item[&quot;text&quot;] }.join(&quot;\n&quot;)
+      else
+        tool_result_content.to_s
+      end
+
+      { type: &quot;tool_result&quot;, tool_use_id: tool_use.id, content: result_text, is_error: is_error }
+    end
+
+    # Append the assistant's response and all tool results, in one user
+    # message, to the history. Every tool_use needs a matching tool_result.
+    messages &lt;&lt; { role: &quot;assistant&quot;, content: assistant_content(response) }
+    messages &lt;&lt; { role: &quot;user&quot;, content: tool_results }
+
+    response = chat(messages, available_tools)
+  end
+
+  # The turn cap was hit. Keep the last response's text. If it asked for
+  # more tools, say they were not run.
+  response.content.each do |block|
+    final_text &lt;&lt; block.text if block.is_a?(Anthropic::Models::TextBlock)
+  end
+  if response.content.any?(Anthropic::Models::ToolUseBlock)
+    final_text &lt;&lt; &quot;[Stopped after #{MAX_TOOL_TURNS} tool-use turns]&quot;
+  end
+  final_text.join(&quot;\n&quot;)
+end
+</code></pre>
+<h3 id="interactive-chat-interface-3">Интерфейс интерактивного чата</h3>
+<p>Теперь мы добавим цикл чата и функцию очистки, а затем частные помощники, от которых зависит <code>process_query</code>:</p>
+<pre><code class="language-ruby">def chat_loop
+  puts &lt;&lt;~MESSAGE
+    MCP Client Started!
+    Type your queries or 'quit' to exit.
+  MESSAGE
+
+  loop do
+    print &quot;\nQuery: &quot;
+    line = $stdin.gets
+    break if line.nil?
+
+    query = line.chomp.strip
+    break if query.downcase == &quot;quit&quot;
+    next if query.empty?
+
+    begin
+      response = process_query(query)
+      puts &quot;\n#{response}&quot;
+    rescue =&gt; e
+      puts &quot;\nError: #{e.message}&quot;
+    end
+  end
+end
+
+def cleanup
+  @transport&amp;.close
+end
+
+private
+
+# Convert a response's content blocks back into request parameters. Thinking
+# blocks must go back unchanged, signature included, or the API rejects the
+# follow-up request.
+def assistant_content(response)
+  response.content.filter_map do |block|
+    case block
+    when Anthropic::Models::TextBlock
+      { type: &quot;text&quot;, text: block.text }
+    when Anthropic::Models::ToolUseBlock
+      { type: &quot;tool_use&quot;, id: block.id, name: block.name, input: block.input }
+    when Anthropic::Models::ThinkingBlock
+      { type: &quot;thinking&quot;, thinking: block.thinking, signature: block.signature }
+    when Anthropic::Models::RedactedThinkingBlock
+      { type: &quot;redacted_thinking&quot;, data: block.data }
+    end
+  end
+end
+
+# Tools are passed on every call so Claude can keep calling them across turns.
+def chat(messages, tools)
+  anthropic_client.messages.create(
+    model: ANTHROPIC_MODEL,
+    max_tokens: MAX_TOKENS,
+    messages: messages,
+    tools: tools
+  )
+end
+
+def anthropic_client
+  @anthropic_client ||= Anthropic::Client.new(api_key: ENV[&quot;ANTHROPIC_API_KEY&quot;])
+end
+</code></pre>
+<h3 id="main-entry-point-4">Основная точка входа</h3>
+<p>Наконец, мы добавим основную логику выполнения:</p>
+<pre><code class="language-ruby">if ARGV.empty?
+  puts &quot;Usage: ruby client.rb &lt;path_to_server_script&gt;&quot;
+  exit 1
+end
+
+client = MCPClient.new
+
+begin
+  client.connect_to_server(ARGV[0])
+
+  api_key = ENV[&quot;ANTHROPIC_API_KEY&quot;]
+  if api_key.nil? || api_key.empty?
+    puts &lt;&lt;~MESSAGE
+      No ANTHROPIC_API_KEY found. To query these tools with Claude, set your API key:
+        export ANTHROPIC_API_KEY=your-api-key-here
+    MESSAGE
+    exit
+  end
+
+  client.chat_loop
+rescue =&gt; e
+  puts &quot;Error: #{e.message}&quot;
+  exit 1
+ensure
+  client.cleanup
+end
+</code></pre>
+<p>Полный файл <code>client.rb</code> можно найти <a href="https://github.com/modelcontextprotocol/quickstart-resources/blob/main/mcp-client-ruby/client.rb">здесь</a>.</p>
+<h2 id="key-components-explained-3">Объяснение ключевых компонентов</h2>
+<h3 id="1-client-initialization-3">1. Инициализация клиента</h3>
+<ul>
+<li>Класс <code>MCPClient</code> инициализируется нулевыми ссылками для отложенной настройки.</li>
+<li>Клиент Anthropic лениво инициализируется с помощью метода <code>anthropic_client</code>.</li>
+<li>Использует <code>dotenv</code> для загрузки переменных среды из <code>.env</code></li>
+</ul>
+<h3 id="2-server-connection-3">2. Подключение к серверу</h3>
+<ul>
+<li>Поддерживает серверы Ruby, Python и Node.js.</li>
+<li>Использует <code>File.extname</code> для определения типа сценария сервера.</li>
+<li>Использует <code>MCP::Client::Stdio</code> для транспорта stdio</li>
+<li>Инициализирует клиент MCP и выводит список доступных инструментов.</li>
+</ul>
+<h3 id="3-query-processing-3">3. Обработка запросов</h3>
+<ul>
+<li>Сопоставляет инструменты MCP с форматом инструментов Anthropic (<code>name</code>, <code>description</code>, <code>input_schema</code>).</li>
+<li>Использует <code>Anthropic::Models::TextBlock</code> и <code>Anthropic::Models::ToolUseBlock</code> для сопоставления с образцом.</li>
+<li>Повторяет до <code>MAX_TOOL_TURNS</code> раз, запуская каждый вызов инструмента в каждом ответе.</li>
+<li>Выполняет вызовы инструментов через <code>@mcp_client.call_tool</code>.</li>
+<li>Извлекает содержимое результатов инструмента с помощью <code>result.dig(&quot;result&quot;, &quot;content&quot;)</code> и флаг ошибки с помощью <code>result.dig(&quot;result&quot;, &quot;isError&quot;)</code>.</li>
+<li>Отправляет все блоки <code>tool_result</code> хода в одном сообщении пользователя, каждый со своими <code>tool_use_id</code> и <code>is_error</code>.</li>
+<li>Воспроизводит ход помощника с помощью <code>assistant_content</code>, который обходит мыслительные блоки, сохраняя их сигнатуры.</li>
+<li>Использует помощник <code>chat</code>, который передает <code>tools</code> и <code>MAX_TOKENS</code> при каждом вызове API.</li>
+</ul>
+<h3 id="4-interactive-interface-2">4. Интерактивный интерфейс</h3>
+<ul>
+<li>Предоставляет простой интерфейс командной строки.</li>
+<li>Обрабатывает ввод пользователя и отображает ответы.</li>
+<li>Пропускает пустые запросы.</li>
+<li>Включает базовую обработку ошибок.</li>
+</ul>
+<h3 id="5-resource-management-2">5. Управление ресурсами</h3>
+<ul>
+<li>Правильная очистка транспорта через <code>begin</code>...<code>ensure</code></li>
+<li><code>rescue</code> верхнего уровня для обработки ошибок.</li>
+<li>Проверка ключа API после подключения к серверу</li>
+</ul>
+<h2 id="running-the-client-5">Запуск клиента</h2>
+<p>Чтобы запустить клиент с любым сервером MCP:</p>
+<pre><code class="language-bash">bundle exec ruby client.rb path/to/server.rb # ruby server
+bundle exec ruby client.rb path/to/server.py # python server
+bundle exec ruby client.rb path/to/build/index.js # node server
+</code></pre>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Если вы продолжаете <a href="https://github.com/modelcontextprotocol/quickstart-resources/tree/main/weather-server-ruby">учебник по погоде из краткого руководства по серверу</a>, ваша команда может выглядеть примерно так: <code>bundle exec ruby client.rb /path/to/weather-server-ruby/weather.rb</code></p>
+</blockquote>
+<p>Клиент:</p>
+<ol>
+<li>Подключиться к указанному серверу.</li>
+<li>Список доступных инструментов</li>
+<li>Начните сеанс интерактивного чата, где вы сможете:
+<ul>
+<li>Введите запросы</li>
+<li>См. исполнения инструмента</li>
+<li>Получить ответы от Claude</li>
+</ul>
+</li>
+</ol>
+<h2 id="how-it-works-5">Как это работает</h2>
+<p>Когда вы отправляете запрос:</p>
+<ol>
+<li>Клиент получает список доступных инструментов с сервера.</li>
+<li>Ваш запрос отправляется Claude вместе с описаниями инструментов.</li>
+<li>Claude решает, какие инструменты (если таковые имеются) использовать</li>
+<li>Клиент выполняет каждый запрошенный вызов инструмента через сервер.</li>
+<li>Помощник поворачивается, и все результаты работы с инструментами отправляются обратно Claude с снова прикрепленными инструментами.</li>
+<li>Шаги 3–5 повторяются до тех пор, пока Claude не ответит без вызова инструмента или не будет достигнута цифра <code>MAX_TOOL_TURNS</code>.</li>
+<li>Claude обеспечивает ответ на естественном языке</li>
+<li>Вам будет показан ответ</li>
+</ol>
+<h2 id="best-practices-4">Лучшие практики</h2>
+<ol>
+<li><strong>Обработка ошибок</strong>
+<ul>
+<li>Перенос вызовов инструментов в блоки <code>begin</code>...<code>rescue</code></li>
+<li>Проверяйте <code>isError</code> для каждого результата инструмента и пересылайте его как <code>is_error</code> вместо того, чтобы ожидать, что неисправный инструмент поднимет</li>
+<li>Предоставление осмысленных сообщений об ошибках.</li>
+<li>Грамотное решение проблем с подключением</li>
+</ul>
+</li>
+<li><strong>Управление ресурсами</strong>
+<ul>
+<li>Всегда закрывать транспорт по завершении</li>
+<li>Используйте <code>begin</code>...<code>ensure</code> для правильной очистки.</li>
+<li>Использование инструмента Cap превращается в <code>MAX_TOOL_TURNS</code>, поэтому один запрос не может выполняться бесконечно</li>
+<li>Обработка отключений сервера</li>
+</ul>
+</li>
+<li><strong>Безопасность</strong>
+<ul>
+<li>Надежное хранение ключей API в <code>.env</code></li>
+<li>Проверка ответов сервера</li>
+<li>Будьте осторожны с разрешениями для инструментов.</li>
+</ul>
+</li>
+<li><strong>Имена инструментов</strong>
+<ul>
+<li>Имена инструментов можно проверить по <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools.md#tool-names">формату из спецификации</a></li>
+<li>Если имя инструмента соответствует указанному формату, оно не должно пройти проверку клиентом MCP.</li>
+</ul>
+</li>
+</ol>
+<h2 id="troubleshooting-4">Устранение неполадок</h2>
+<h3 id="server-path-issues-4">Проблемы с путем к серверу</h3>
+<ul>
+<li>Дважды проверьте правильность пути к скрипту вашего сервера.</li>
+<li>Используйте абсолютный путь, если относительный путь не работает.</li>
+<li>Для пользователей Windows обязательно используйте в пути косую черту (/) или экранированную обратную косую черту (\).</li>
+<li>Убедитесь, что файл сервера имеет правильное расширение (.py для Python, .js для Node.js или .rb для Ruby).</li>
+</ul>
+<p>Пример правильного использования пути:</p>
+<pre><code class="language-bash"># Relative path
+bundle exec ruby client.rb ./server/weather.rb
+
+# Absolute path
+bundle exec ruby client.rb /Users/username/projects/mcp-server/weather.rb
+
+# Windows path (either format works)
+bundle exec ruby client.rb C:/projects/mcp-server/weather.rb
+bundle exec ruby client.rb C:\\projects\\mcp-server\\weather.rb
+</code></pre>
+<h3 id="response-timing-4">Время ответа</h3>
+<ul>
+<li>Для возврата первого ответа может потребоваться до 30 секунд.</li>
+<li>Это нормально и происходит, когда:
+<ul>
+<li>Сервер инициализируется.</li>
+<li>Claude обрабатывает запрос</li>
+<li>Инструменты выполняются</li>
+</ul>
+</li>
+<li>Последующие ответы обычно выполняются быстрее.</li>
+<li>Не прерывайте процесс в течение этого начального периода ожидания.</li>
+</ul>
+<h3 id="common-error-messages-4">Распространенные сообщения об ошибках</h3>
+<p>Если вы видите:</p>
+<ul>
+<li><code>Failed to spawn server process</code>: убедитесь, что команда (<code>ruby</code>, <code>python3</code>, <code>node</code>) доступна.</li>
+<li><code>Server process has exited</code> или <code>Failed to write to server process</code>: проверьте путь к серверу и запустите команду сервера напрямую, чтобы увидеть, запускается ли она.</li>
+<li><code>Tool execution failed</code>: убедитесь, что установлены необходимые переменные среды инструмента.</li>
+<li><code>Anthropic::Errors::AuthenticationError</code>: убедитесь, что ваш файл <code>.env</code> имеет действительный <code>ANTHROPIC_API_KEY</code>.</li>
+<li><code>[Stopped after 10 tool-use turns]</code>: Claude продолжал запрашивать инструменты, поэтому клиент остановился на <code>MAX_TOOL_TURNS</code> и вернул собранный на данный момент текст.</li>
+</ul>
+</section><section class="language" id="lang-rust" data-panel="rust"><h2 class="language-title">Rust</h2><p><a href="https://github.com/modelcontextprotocol/quickstart-resources/tree/main/mcp-client-rust">Полный код этого руководства можно найти здесь.</a></p>
+<h2 id="system-requirements-7">Системные требования</h2>
+<p>Прежде чем начать, убедитесь, что ваша система соответствует этим требованиям:</p>
+<ul>
+<li><a href="https://www.rust-lang.org/tools/install">Rust and Cargo</a> 1.88 или новее</li>
+<li>Антропный API-ключ (Claude)</li>
+<li>Python, Node.js или исполняемый сервер MCP для подключения к</li>
+</ul>
+<h2 id="setting-up-your-environment-7">Настройка среды</h2>
+<p>Сначала создайте новый проект Rust:</p>
+<pre><code class="language-bash">cargo new mcp-client-rust
+cd mcp-client-rust
+</code></pre>
+<p>Замените содержимое <code>Cargo.toml</code> следующим:</p>
+<pre><code class="language-toml">[package]
+name = &quot;mcp-client-rust&quot;
+version = &quot;0.1.0&quot;
+edition = &quot;2024&quot;
+
+[dependencies]
+anyhow = &quot;1.0.104&quot;
+jsonschema = &quot;0.59&quot;
+# Only the client half of rmcp is needed, over a child-process stdio transport.
+rmcp = { version = &quot;3.4&quot;, features = [
+    &quot;client&quot;,
+    &quot;transport-io&quot;,
+    &quot;transport-child-process&quot;,
+], default-features = false }
+# The Messages API is called directly, which keeps the provider's content
+# blocks verbatim. That matters for signed thinking blocks; see request_model.
+reqwest = { version = &quot;0.13&quot;, features = [&quot;json&quot;] }
+serde = { version = &quot;1.0&quot;, features = [&quot;derive&quot;] }
+serde_json = &quot;1.0.151&quot;
+tokio = { version = &quot;1.53&quot;, features = [&quot;full&quot;] }
+dotenvy = &quot;0.15.7&quot;
+</code></pre>
+<p>Крейт <a href="https://github.com/modelcontextprotocol/rust-sdk"><code>rmcp</code></a> предоставляет Rust MCP SDK и stdio-транспорт дочернего процесса. Включена только его клиентская половина. Клиент вызывает <a href="https://docs.anthropic.com/en/api/messages">API сообщений</a> напрямую с помощью <a href="https://docs.rs/reqwest"><code>reqwest</code></a>. При прямом вызове API блоки содержимого каждого ответа сохраняются дословно, что имеет значение, если ответ содержит подписанный мыслительный блок. Крейт <a href="https://docs.rs/jsonschema"><code>jsonschema</code></a> проверяет структурированные результаты инструмента на соответствие схеме, объявленной инструментом.</p>
+<h2 id="setting-up-your-api-key-6">Настройка ключа API</h2>
+<p>Вам понадобится ключ Anthropic API из <a href="https://console.anthropic.com/settings/keys">Anthropic Console</a>.</p>
+<p>Создайте файл <code>.env</code> для его хранения:</p>
+<pre><code class="language-bash">echo &quot;ANTHROPIC_API_KEY=your-api-key-goes-here&quot; &gt; .env
+</code></pre>
+<p>Добавьте <code>.env</code> к вашему <code>.gitignore</code>:</p>
+<pre><code class="language-bash">echo &quot;.env&quot; &gt;&gt; .gitignore
+</code></pre>
+<p>Клиент загружает <code>.env</code>, когда файл существует. Экспорт <code>ANTHROPIC_API_KEY</code> в оболочку также работает.</p>
+<blockquote>
+<p><strong>Внимание</strong></p>
+<p>Обеспечьте безопасность вашего <code>ANTHROPIC_API_KEY</code>!</p>
+</blockquote>
+<h2 id="creating-the-client-6">Создание клиента</h2>
+<p>Откройте <code>src/main.rs</code> и замените его содержимое по мере работы со следующими разделами.</p>
+<h3 id="imports-and-client-structure">Импорт и структура клиента</h3>
+<p>Сначала добавьте импорт и константы:</p>
+<pre><code class="language-rust">use anyhow::{Context, Result, bail};
+use jsonschema::Validator;
+use rmcp::model::{
+    CallToolRequestParams, CallToolResult, ClientCapabilities, ClientConfig, Implementation,
+    ProtocolVersion, Tool as McpTool,
+};
+use rmcp::service::{ClientLifecycleMode, ClientServiceExt, RoleClient, RunningService};
+use rmcp::transport::TokioChildProcess;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::time::Duration;
+use tokio::io::{self, AsyncBufReadExt, BufReader};
+use tokio::process::Command;
+
+const MODEL_ANTHROPIC: &amp;str = &quot;claude-haiku-5-5&quot;;
+/// The model may think before answering, and max_tokens caps thinking
+/// plus the reply, so leave room for both.
+const MAX_TOKENS: u32 = 10000;
+const MAX_TOOL_TURNS: usize = 10;
+
+const ANTHROPIC_API_BASE: &amp;str = &quot;https://api.anthropic.com&quot;;
+const ANTHROPIC_VERSION: &amp;str = &quot;2023-06-01&quot;;
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
+</code></pre>
+<p><code>MAX_TOKENS</code> объединяет в себе размышления и ответы. <code>MAX_TOOL_TURNS</code> ограничивает количество вызовов инструмента, которое может занять один запрос. <code>REQUEST_TIMEOUT</code> применяется к каждому запросу, отправленному в API сообщений.</p>
+<p>Затем добавьте типы для Messages API и структуру клиента:</p>
+<pre><code class="language-rust">/// One turn of the conversation, as the Messages API takes it.
+///
+/// `content` is a list of raw blocks rather than typed ones on purpose. An
+/// assistant turn is fed straight back on the next request, and Claude requires
+/// the blocks it sent to return unchanged -- a thinking block's `signature`
+/// included. Reserialising through a narrower type would drop whatever it does
+/// not model.
+#[derive(Serialize, Clone)]
+struct Message {
+    role: &amp;'static str,
+    content: Vec&lt;Value&gt;,
+}
+
+impl Message {
+    fn user(content: Vec&lt;Value&gt;) -&gt; Self {
+        Message {
+            role: &quot;user&quot;,
+            content,
+        }
+    }
+
+    fn assistant(content: Vec&lt;Value&gt;) -&gt; Self {
+        Message {
+            role: &quot;assistant&quot;,
+            content,
+        }
+    }
+}
+
+/// A tool as the Messages API declares it, converted from an MCP tool.
+#[derive(Serialize, Clone)]
+struct ToolDefinition {
+    name: String,
+    #[serde(skip_serializing_if = &quot;Option::is_none&quot;)]
+    description: Option&lt;String&gt;,
+    input_schema: Value,
+}
+
+#[derive(Serialize)]
+struct MessagesRequest&lt;'a&gt; {
+    model: &amp;'a str,
+    max_tokens: u32,
+    messages: &amp;'a [Message],
+    tools: &amp;'a [ToolDefinition],
+}
+
+#[derive(Deserialize)]
+struct MessagesResponse {
+    content: Vec&lt;Value&gt;,
+}
+
+/// The `type` of a content block, when it has one.
+fn block_type(block: &amp;Value) -&gt; &amp;str {
+    block
+        .get(&quot;type&quot;)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+}
+
+struct MCPClient {
+    http: reqwest::Client,
+    session: Option&lt;RunningService&lt;RoleClient, ClientConfig&gt;&gt;,
+    tools: Vec&lt;ToolDefinition&gt;,
+    /// Compiled `outputSchema` per tool name. rmcp does not validate results,
+    /// so this client does it with the `jsonschema` crate.
+    output_schemas: HashMap&lt;String, Validator&gt;,
+}
+</code></pre>
+<p><code>Message</code> хранит блоки контента одного хода как необработанные <code>serde_json::Value</code>s. Помощник возвращается к API без изменений при следующем запросе, при этом все мыслительные блоки и его <code>signature</code> остаются нетронутыми. <code>ToolDefinition</code> — это инструмент, как заявляет API сообщений. <code>MCPClient</code> хранит HTTP-клиент, активный сеанс MCP, инструменты в форме Messages API и по одному скомпилированному валидатору для каждого инструмента, который объявляет <code>outputSchema</code>.</p>
+<h3 id="client-initialization">Инициализация клиента</h3>
+<p>Далее откройте блок <code>impl MCPClient</code> с помощью конструктора. Методы в следующих разделах находятся внутри этого блока, который закрывается после <code>cleanup</code>:</p>
+<pre><code class="language-rust">impl MCPClient {
+    fn new() -&gt; Result&lt;Self&gt; {
+        Ok(MCPClient {
+            http: reqwest::Client::builder()
+                .timeout(REQUEST_TIMEOUT)
+                .build()
+                .context(&quot;Failed to build HTTP client&quot;)?,
+            session: None,
+            tools: Vec::new(),
+            output_schemas: HashMap::new(),
+        })
+    }
+</code></pre>
+<p><code>new</code> создает <code>reqwest::Client</code> с тайм-аутом запроса. Ключ API считывается позже, когда отправляется запрос, поэтому подключение к серверу и перечисление его инструментов работает без него.</p>
+<h3 id="validating-structured-tool-output">Проверка вывода структурированного инструмента</h3>
+<p>Добавьте этот метод внутрь блока <code>impl MCPClient</code>:</p>
+<pre><code class="language-rust">    /// Check a result against its tool's declared `outputSchema`. Error results
+    /// are exempt: they carry a message, not data.
+    fn validate_tool_output(&amp;self, name: &amp;str, result: &amp;CallToolResult) -&gt; Result&lt;()&gt; {
+        let Some(validator) = self.output_schemas.get(name) else {
+            return Ok(());
+        };
+        if result.is_error.unwrap_or(false) {
+            return Ok(());
+        }
+        let Some(structured) = &amp;result.structured_content else {
+            bail!(&quot;Tool {name} declares an output schema but returned no structured content&quot;);
+        };
+        if let Err(error) = validator.validate(structured) {
+            bail!(&quot;Structured content from tool {name} does not match its output schema: {error}&quot;);
+        }
+        Ok(())
+    }
+</code></pre>
+<p>Инструмент может объявить <code>outputSchema</code>, и спецификация просит клиентов проверить <code>structuredContent</code> на его соответствие. rmcp этого не делает, поэтому клиент сохраняет скомпилированный файл <code>jsonschema::Validator</code> для каждого инструмента и проверяет каждый успешный результат. Результат с установленным <code>is_error</code> содержит сообщение, поэтому он не учитывается. Инструмент, который объявляет схему и не возвращает структурированный контент, считается ошибкой.</p>
+<h3 id="server-connection-management-5">Управление подключениями к серверу</h3>
+<p>Добавьте этот метод внутрь блока <code>impl MCPClient</code>:</p>
+<pre><code class="language-rust">    async fn connect_to_server(&amp;mut self, server_args: &amp;[String]) -&gt; Result&lt;()&gt; {
+        if self.session.is_some() {
+            bail!(&quot;Client is already connected to a server&quot;);
+        }
+
+        let mut command = Command::new(&amp;server_args[0]);
+        command.args(&amp;server_args[1..]);
+
+        let process = TokioChildProcess::new(command)
+            .with_context(|| format!(&quot;Failed to spawn server process for {:?}&quot;, server_args))?;
+
+        // Without a ClientConfig the client would report rmcp's own crate name
+        // and version rather than its own.
+        let config = ClientConfig::new(
+            ClientCapabilities::default(),
+            Implementation::new(&quot;mcp-client-rust&quot;, &quot;1.0.0&quot;),
+        );
+
+        // `Auto` probes server/discover and falls back to the 2025-11-25
+        // initialize handshake, matching the Python and TypeScript clients.
+        // `serve` alone would only ever do the legacy handshake, under which a
+        // server cannot offer this era's features -- an array-rooted
+        // `outputSchema`, for one, which get_alerts uses.
+        let session = config
+            .serve_with_lifecycle(
+                process,
+                ClientLifecycleMode::Auto {
+                    preferred_versions: vec![ProtocolVersion::V_2026_07_28],
+                    legacy_version: Some(ProtocolVersion::V_2025_11_25),
+                },
+            )
+            .await?;
+
+        let rmcp_tools = session
+            .list_all_tools()
+            .await
+            .context(&quot;Unable to list tools from server&quot;)?;
+
+        let tool_names: Vec&lt;String&gt; = rmcp_tools
+            .iter()
+            .map(|tool| tool.name.to_string())
+            .collect();
+
+        let protocol_version = session
+            .peer_info()
+            .map(|info| info.protocol_version.to_string())
+            .unwrap_or_else(|| &quot;unknown&quot;.to_string());
+        println!(&quot;Connected over protocol {protocol_version} with tools: {tool_names:?}&quot;);
+
+        // An outputSchema root may be any JSON Schema, not just an object.
+        for tool in &amp;rmcp_tools {
+            let Some(schema) = &amp;tool.output_schema else {
+                continue;
+            };
+            let schema = Value::Object(schema.as_ref().clone());
+            let validator = Validator::new(&amp;schema).with_context(|| {
+                format!(&quot;Failed to compile output schema of tool {}&quot;, tool.name)
+            })?;
+            self.output_schemas.insert(tool.name.to_string(), validator);
+        }
+
+        self.tools = convert_tools(&amp;rmcp_tools);
+        self.session = Some(session);
+        Ok(())
+    }
+</code></pre>
+<p>Этот метод:</p>
+<ol>
+<li>Запускает сервер как дочерний процесс, используя команду и аргументы, указанные в командной строке.</li>
+<li>Называет клиент <code>mcp-client-rust</code> через <code>ClientConfig</code>.</li>
+<li>Согласовывает протокол с <code>serve_with_lifecycle</code> и <code>ClientLifecycleMode::Auto</code>, который проверяет <code>server/discover</code> на наличие <code>2026-07-28</code> и возвращается к рукопожатию <code>2025-11-25</code> <code>initialize</code>.</li>
+<li>Перечисляет все инструменты, объявленные сервером, и печатает согласованную версию протокола с именами инструментов.</li>
+<li>Компилирует валидатор из <code>outputSchema</code> каждого инструмента.</li>
+<li>Преобразует инструменты в форму, используемую в запросах моделей.</li>
+</ol>
+<p>Метод <code>serve</code> из rmcp выполняет только устаревшее рукопожатие. Режим <code>Auto</code> делает доступными функции текущей версии, включая <code>outputSchema</code>, корнем которого является массив.</p>
+<h3 id="query-processing-logic-6">Логика обработки запросов</h3>
+<p>Теперь добавьте основной метод обработки запросов внутри <code>impl MCPClient</code>:</p>
+<pre><code class="language-rust">    async fn process_query(&amp;mut self, query: &amp;str) -&gt; Result&lt;String&gt; {
+        let session = self
+            .session
+            .as_ref()
+            .context(&quot;Client is not connected to any server&quot;)?;
+
+        let mut messages = vec![Message::user(vec![json!({&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: query})])];
+        let mut final_text = Vec::new();
+
+        // Initial Claude API call with tools
+        let mut content = self.request_model(&amp;messages).await?;
+
+        // Keep calling tools until Claude answers without one, up to a cap.
+        for _ in 0..MAX_TOOL_TURNS {
+            let mut tool_uses = Vec::new();
+            for block in &amp;content {
+                match block_type(block) {
+                    &quot;text&quot; =&gt; {
+                        if let Some(text) = block.get(&quot;text&quot;).and_then(Value::as_str) {
+                            final_text.push(text.to_string());
+                        }
+                    }
+                    &quot;tool_use&quot; =&gt; tool_uses.push(block.clone()),
+                    _ =&gt; {}
+                }
+            }
+
+            if tool_uses.is_empty() {
+                return Ok(final_text.join(&quot;\n&quot;));
+            }
+
+            // Execute every tool call in this response and collect the results
+            let mut tool_results = Vec::new();
+            for tool_use in &amp;tool_uses {
+                let name = tool_use
+                    .get(&quot;name&quot;)
+                    .and_then(Value::as_str)
+                    .context(&quot;tool_use block has no name&quot;)?;
+                let id = tool_use
+                    .get(&quot;id&quot;)
+                    .and_then(Value::as_str)
+                    .context(&quot;tool_use block has no id&quot;)?;
+                let input = tool_use.get(&quot;input&quot;).cloned().unwrap_or(json!({}));
+
+                // Add information about the tool call to final text
+                final_text.push(format!(&quot;[Calling tool {name} with args {input}]&quot;));
+
+                // Query the MCP server
+                let mut params = CallToolRequestParams::new(name.to_string());
+                if let Some(arguments) = input.as_object().cloned() {
+                    params = params.with_arguments(arguments);
+                }
+                let tool_result = match session.call_tool(params).await {
+                    Ok(result) =&gt; result,
+                    // A rejected call is the model's mistake to correct, so it
+                    // goes back as a failed tool_result rather than ending the
+                    // query. Every tool_use still needs a matching result.
+                    Err(error) =&gt; {
+                        final_text.push(format!(&quot;[{name} failed: {error}]&quot;));
+                        tool_results.push(json!({
+                            &quot;type&quot;: &quot;tool_result&quot;,
+                            &quot;tool_use_id&quot;: id,
+                            &quot;content&quot;: format!(&quot;Tool call {name} failed: {error}&quot;),
+                            &quot;is_error&quot;: true,
+                        }));
+                        continue;
+                    }
+                };
+
+                self.validate_tool_output(name, &amp;tool_result)?;
+
+                // structured_content is data the application can use directly.
+                if let Some(Value::Array(items)) = &amp;tool_result.structured_content {
+                    final_text.push(format!(&quot;[{name} returned {} items]&quot;, items.len()));
+                }
+
+                // content is a list of block types; forward only the text ones.
+                let mut payload = tool_result
+                    .content
+                    .iter()
+                    .filter_map(|block| block.as_text().map(|text| text.text.as_str()))
+                    .collect::&lt;Vec&lt;_&gt;&gt;()
+                    .join(&quot;\n&quot;);
+
+                // A structured result SHOULD also carry serialized JSON in a text
+                // block, but only SHOULD, so fall back to serializing it rather
+                // than sending the model an empty result.
+                if payload.is_empty() {
+                    if let Some(structured) = &amp;tool_result.structured_content {
+                        payload = structured.to_string();
+                    }
+                }
+
+                tool_results.push(json!({
+                    &quot;type&quot;: &quot;tool_result&quot;,
+                    &quot;tool_use_id&quot;: id,
+                    &quot;content&quot;: payload,
+                    &quot;is_error&quot;: tool_result.is_error.unwrap_or(false),
+                }));
+            }
+
+            // Append the assistant's response and all tool results, in one user
+            // message, to the history. Every tool_use needs a matching
+            // tool_result, and the assistant's blocks go back as they arrived.
+            messages.push(Message::assistant(content));
+            messages.push(Message::user(tool_results));
+
+            content = self.request_model(&amp;messages).await?;
+        }
+
+        // The turn cap was hit. Keep the last response's text. If it asked for
+        // more tools, say they were not run.
+        let mut wants_tools = false;
+        for block in &amp;content {
+            match block_type(block) {
+                &quot;text&quot; =&gt; {
+                    if let Some(text) = block.get(&quot;text&quot;).and_then(Value::as_str) {
+                        final_text.push(text.to_string());
+                    }
+                }
+                &quot;tool_use&quot; =&gt; wants_tools = true,
+                _ =&gt; {}
+            }
+        }
+        if wants_tools {
+            final_text.push(format!(&quot;[Stopped after {MAX_TOOL_TURNS} tool-use turns]&quot;));
+        }
+
+        Ok(final_text.join(&quot;\n&quot;))
+    }
+</code></pre>
+<p>Метод отправляет запрос пользователя Claude с помощью инструментов сервера, а затем зацикливается. Каждый проход собирает текстовые блоки ответа и блоки <code>tool_use</code>. Если в ответе не упоминается об использовании инструмента, возвращается собранный текст. В противном случае клиент вызывает каждый запрошенный инструмент через сеанс MCP и создает один блок <code>tool_result</code> для каждого <code>tool_use</code>. Вызов, который сервер отклоняет, возвращается с установленным <code>is_error</code>, поэтому Claude может прочитать сообщение и попробовать что-то еще. Успешный результат сверяется со схемой вывода. Его текстовые блоки объединяются и пересылаются Claude, а когда текстовых блоков нет, вместо них отправляется сериализованный <code>structured_content</code>. Если <code>structured_content</code> является массивом, клиент печатает количество элементов в качестве примера прямого использования структурированных данных. Блоки помощника добавляются в историю точно по мере их поступления, после чего следует одно пользовательское сообщение, содержащее все результаты инструмента, и отправляется следующий запрос. Цикл останавливается после выполнения <code>MAX_TOOL_TURNS</code>. На этом этапе сохраняется текст последнего ответа и добавляется примечание, когда Claude запросил дополнительные инструменты.</p>
+<h3 id="sending-model-requests">Отправка запросов модели</h3>
+<p>Добавьте этот вспомогательный метод внутри <code>impl MCPClient</code>:</p>
+<pre><code class="language-rust">    /// Call Claude with the current history and return the content blocks of
+    /// its reply, untouched. Tools are passed on every call so Claude can keep
+    /// calling them across turns.
+    async fn request_model(&amp;self, messages: &amp;[Message]) -&gt; Result&lt;Vec&lt;Value&gt;&gt; {
+        let api_key = std::env::var(&quot;ANTHROPIC_API_KEY&quot;).context(&quot;ANTHROPIC_API_KEY is not set&quot;)?;
+        // The base URL is configurable so the client can point at a local stand-in.
+        let base_url =
+            std::env::var(&quot;ANTHROPIC_BASE_URL&quot;).unwrap_or_else(|_| ANTHROPIC_API_BASE.to_string());
+
+        let request = MessagesRequest {
+            model: MODEL_ANTHROPIC,
+            max_tokens: MAX_TOKENS,
+            messages,
+            tools: &amp;self.tools,
+        };
+
+        let response = self
+            .http
+            .post(format!(&quot;{}/v1/messages&quot;, base_url.trim_end_matches('/')))
+            .header(&quot;x-api-key&quot;, api_key)
+            .header(&quot;anthropic-version&quot;, ANTHROPIC_VERSION)
+            .json(&amp;request)
+            .send()
+            .await
+            .context(&quot;Anthropic request failed&quot;)?;
+
+        let status = response.status();
+        let body = response
+            .text()
+            .await
+            .context(&quot;Unable to read the Anthropic response&quot;)?;
+        if !status.is_success() {
+            bail!(&quot;Anthropic request failed with {status}: {body}&quot;);
+        }
+
+        let parsed: MessagesResponse =
+            serde_json::from_str(&amp;body).context(&quot;Unable to parse the Anthropic response&quot;)?;
+        Ok(parsed.content)
+    }
+</code></pre>
+<p><code>request_model</code> считывает <code>ANTHROPIC_API_KEY</code> при каждом вызове и отправляет историю в <code>/v1/messages</code> с заголовками <code>x-api-key</code> и <code>anthropic-version</code>. <code>ANTHROPIC_BASE_URL</code> переопределяет конечную точку, что позволяет указать клиенту локальный дублер. Инструменты отправляются при каждом запросе, поэтому Claude может продолжать вызывать их в разные ходы. Статус неудачи становится ошибкой, включающей тело ответа. Блоки содержимого ответа возвращаются нетронутыми.</p>
+<h3 id="interactive-chat-interface-4">Интерфейс интерактивного чата</h3>
+<p>Добавьте интерактивный цикл терминала внутри <code>impl MCPClient</code>:</p>
+<pre><code class="language-rust">    async fn chat_loop(&amp;mut self) -&gt; Result&lt;()&gt; {
+        println!(&quot;\nMCP Client Started!&quot;);
+        println!(&quot;Type your queries or 'quit' to exit.&quot;);
+
+        let mut stdin = BufReader::new(io::stdin());
+        let mut input = String::new();
+
+        loop {
+            print!(&quot;\nQuery: &quot;);
+            std::io::Write::flush(&amp;mut std::io::stdout())?;
+
+            input.clear();
+            if stdin.read_line(&amp;mut input).await? == 0 {
+                break; // EOF
+            }
+
+            let query = input.trim();
+            if query.eq_ignore_ascii_case(&quot;quit&quot;) {
+                break;
+            }
+            if query.is_empty() {
+                continue;
+            }
+
+            match self.process_query(query).await {
+                Ok(response) =&gt; println!(&quot;\n{}&quot;, response),
+                Err(err) =&gt; println!(&quot;\nError: {:#}&quot;, err),
+            }
+        }
+
+        Ok(())
+    }
+</code></pre>
+<p>Цикл принимает запросы до тех пор, пока пользователь не введет <code>quit</code> или не закроет стандартный ввод. Ошибки запроса выводятся без завершения работы клиента. Формат <code>{:#}</code> печатает всю контекстную цепочку <code>anyhow</code> в одной строке.</p>
+<h3 id="cleanup">Очистка</h3>
+<p>Добавьте этот метод внутрь <code>impl MCPClient</code>, чтобы остановить сеанс MCP и дочерний процесс. Закрывающая скобка завершает блок <code>impl MCPClient</code>:</p>
+<pre><code class="language-rust">    async fn cleanup(&amp;mut self) -&gt; Result&lt;()&gt; {
+        if let Some(session) = self.session.take() {
+            let _ = session.cancel().await;
+        }
+        Ok(())
+    }
+}
+</code></pre>
+<h3 id="main-entry-point-5">Основная точка входа</h3>
+<p>Затем добавьте асинхронную точку входа за пределами блока <code>impl MCPClient</code>:</p>
+<pre><code class="language-rust">#[tokio::main]
+async fn main() -&gt; Result&lt;()&gt; {
+    // .env is optional; the key may come from the environment instead.
+    let _ = dotenvy::dotenv();
+
+    let mut args = std::env::args();
+    let _ = args.next();
+    let server_args: Vec&lt;String&gt; = args.collect();
+
+    if server_args.is_empty() {
+        eprintln!(&quot;Usage: cargo run -- &lt;server_script_or_binary&gt; [args...]&quot;);
+        std::process::exit(1);
+    }
+
+    let mut client = MCPClient::new()?;
+
+    let result = async {
+        client.connect_to_server(&amp;server_args).await?;
+
+        // Connecting and listing tools needs no credentials; querying them
+        // does. Matching the Python and TypeScript clients, report and exit
+        // rather than failing, so the connection itself can be exercised
+        // without a key.
+        // Empty counts as unset, as it does in the other clients: `KEY= cmd`
+        // is how the smoke test forces this path.
+        if std::env::var(&quot;ANTHROPIC_API_KEY&quot;).map_or(true, |key| key.is_empty()) {
+            println!(
+                &quot;\nNo ANTHROPIC_API_KEY found. To query these tools with Claude, set your API key:&quot;
+            );
+            println!(&quot;  export ANTHROPIC_API_KEY=your-api-key-here&quot;);
+            return Ok(());
+        }
+
+        client.chat_loop().await
+    }
+    .await;
+
+    let cleanup_result = client.cleanup().await;
+
+    result?;
+    cleanup_result?;
+
+    Ok(())
+}
+</code></pre>
+<p>Точка входа загружает <code>.env</code>, когда файл существует, обрабатывает все оставшиеся аргументы командной строки как команду сервера, подключает клиент и обеспечивает выполнение очистки перед выходом. Если <code>ANTHROPIC_API_KEY</code> не установлен или пуст, клиент печатает, как установить ключ, и завершает работу после вывода списка инструментов сервера. Это осуществляет соединение MCP без учетных данных.</p>
+<h3 id="describing-tools-to-the-model">Описание инструментов для модели</h3>
+<p>Наконец, добавьте эту функцию за пределами блока <code>impl MCPClient</code>:</p>
+<pre><code class="language-rust">fn convert_tools(tools: &amp;[McpTool]) -&gt; Vec&lt;ToolDefinition&gt; {
+    tools
+        .iter()
+        .map(|tool| ToolDefinition {
+            name: tool.name.to_string(),
+            description: tool.description.as_deref().map(str::to_string),
+            input_schema: Value::Object(tool.input_schema.as_ref().clone()),
+        })
+        .collect()
+}
+</code></pre>
+<p>MCP и API сообщений описывают инструменты с одинаковой информацией в разных типах Rust. <code>convert_tools</code> копирует имя, описание и входную схему каждого инструмента MCP в <code>ToolDefinition</code>, который сериализуется в форму, ожидаемую параметром <code>tools</code>. Описание опускается, если у инструмента его нет.</p>
+<h3 id="verify-the-complete-file">Проверьте весь файл</h3>
+<p>Перед запуском клиента убедитесь, что элементы в <code>src/main.rs</code> размещены в правильной области:</p>
+<ul>
+<li><code>new</code>, <code>validate_tool_output</code>, <code>connect_to_server</code>, <code>process_query</code>, <code>request_model</code>, <code>chat_loop</code> и <code>cleanup</code> — это методы внутри одного блока <code>impl MCPClient</code>, который открывается при инициализации клиента и закрывается после <code>cleanup</code>.</li>
+<li><code>user</code> и <code>assistant</code> — это методы внутри блока <code>impl Message</code>.</li>
+<li><code>block_type</code>, <code>main</code> и <code>convert_tools</code> являются функциями вне обоих блоков <code>impl</code>.</li>
+</ul>
+<p>Rust не требует, чтобы эти элементы располагались в определенном порядке, но методы и свободные функции должны быть помещены в правильную область видимости. Сравните ваш файл с <a href="https://github.com/modelcontextprotocol/quickstart-resources/blob/main/mcp-client-rust/src/main.rs">полным примером <code>src/main.rs</code></a>, затем проверьте, что он компилируется:</p>
+<pre><code class="language-bash">cargo fmt --check
+cargo check
+</code></pre>
+<h2 id="running-the-client-6">Запуск клиента</h2>
+<p>Используйте <code>cargo run --</code>, а затем команду, которую вы обычно используете для запуска сервера MCP:</p>
+<pre><code class="language-bash"># Python server
+cargo run -- python path/to/server.py
+
+# Node.js server
+cargo run -- node path/to/build/index.js
+
+# Executable server
+cargo run -- path/to/server-binary
+</code></pre>
+<p>Запуск голого <code>cargo run</code> без команды сервера выводит сообщение об использовании и завершает работу.</p>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Если вы продолжаете <a href="https://github.com/modelcontextprotocol/quickstart-resources/tree/main/weather-server-rust">учебник по погоде из краткого руководства по серверу</a>, сначала создайте сервер, а затем выполните команду, аналогичную: <code>cargo run -- ../weather-server-rust/target/debug/weather</code></p>
+</blockquote>
+<p>Клиент:</p>
+<ol>
+<li>Запустите и подключитесь к указанному серверу MCP.</li>
+<li>Распечатайте согласованную версию протокола и инструменты, доступные на этом сервере.</li>
+<li>Начните сеанс интерактивного чата, где вы сможете:
+<ul>
+<li>Введите запросы</li>
+<li>См. исполнения инструмента</li>
+<li>Получить ответы от Claude</li>
+</ul>
+</li>
+</ol>
+<p>При подключении к погодному серверу выводится строка вида:</p>
+<pre><code class="language-text">Connected over protocol 2026-07-28 with tools: [&quot;get_alerts&quot;, &quot;get_forecast&quot;]
+</code></pre>
+<p>Без <code>ANTHROPIC_API_KEY</code> клиент останавливается после этой строки и печатает, как установить ключ.</p>
+<h2 id="how-it-works-6">Как это работает</h2>
+<p>Когда пользователь отправляет запрос:</p>
+<ol>
+<li>Клиент отправляет запрос и определения инструментов сервера Claude.</li>
+<li>Claude решает, какие инструменты использовать, если таковые имеются.</li>
+<li>Клиент выполняет каждый запрошенный инструмент через сеанс MCP и проверяет структурированные результаты на соответствие их схемам вывода.</li>
+<li>Результаты инструмента, включая ошибки, отмеченные <code>is_error</code>, отправляются обратно Claude вместе с собственными блоками Claude без изменений.</li>
+<li>Шаги 2–4 повторяются до тех пор, пока Claude не ответит без вызова инструмента или не будет достигнута цифра <code>MAX_TOOL_TURNS</code>.</li>
+<li>Собранный текст отображается в терминале.</li>
+</ol>
+<h2 id="best-practices-5">Лучшие практики</h2>
+<ol>
+<li><strong>Обработка ошибок</strong>
+<ul>
+<li>Добавьте контекст к ошибкам на границах API процесса, MCP и модели.</li>
+<li>Отправьте отклоненный вызов инструмента обратно Claude как <code>tool_result</code> с установленным <code>is_error</code>, чтобы каждый <code>tool_use</code> получил ответ</li>
+<li>Сообщать об отдельных ошибках запроса, не завершая интерактивный сеанс.</li>
+</ul>
+</li>
+<li><strong>История разговора</strong>
+<ul>
+<li>Помощник по ленте возвращает блоки в том виде, в каком они были получены, включая блоки мышления и их подписи.</li>
+<li>Передавайте список инструментов при каждом запросе, чтобы Claude мог продолжать вызывать инструменты в разные ходы.</li>
+<li>Ограничить количество оборотов инструмента на один запрос</li>
+</ul>
+</li>
+<li><strong>Управление ресурсами</strong>
+<ul>
+<li>Всегда отменяйте сеанс MCP во время очистки.</li>
+<li>Убедитесь, что очистка выполняется даже в случае сбоя соединения или цикла чата.</li>
+<li>Не запускайте второй сервер во время активного сеанса.</li>
+</ul>
+</li>
+<li><strong>Безопасность</strong>
+<ul>
+<li>Надежно храните ключи API в <code>.env</code> или в среде</li>
+<li>Проверка результатов структурированного инструмента на соответствие заявленным схемам вывода.</li>
+<li>Подключаться только к доверенным серверам и исполняемым командам.</li>
+</ul>
+</li>
+</ol>
+<h2 id="troubleshooting-5">Устранение неполадок</h2>
+<h3 id="server-command-issues">Проблемы с командами сервера</h3>
+<p>Аргументы после <code>cargo run --</code> должны образовывать полную команду. Интерпретируемым серверным сценариям нужна среда выполнения:</p>
+<pre><code class="language-bash"># Correct
+cargo run -- python ./server/weather.py
+cargo run -- node ./server/build/index.js
+
+# Incorrect: a Python script is not necessarily executable by itself
+cargo run -- ./server/weather.py
+</code></pre>
+<p>Если команду не удается найти, используйте ее абсолютный путь или убедитесь, что она доступна в вашем <code>PATH</code>.</p>
+<h3 id="environment-file-issues">Проблемы с файлом среды</h3>
+<p>Файл <code>.env</code> не является обязательным. Если он отсутствует, клиент считывает <code>ANTHROPIC_API_KEY</code> из среды. Когда ключ не установлен или пуст, клиент подключается, распечатывает инструменты сервера и завершает работу с инструкциями по установке ключа. Экспортируйте ключ или создайте <code>.env</code> в каталоге, где запускается клиент, который содержит:</p>
+<pre><code class="language-text">ANTHROPIC_API_KEY=your-api-key-goes-here
+</code></pre>
+<h3 id="tool-and-response-errors">Ошибки инструмента и ответов</h3>
+<ul>
+<li><code>Unable to list tools from server</code>: убедитесь, что сервер успешно запускается и обменивается данными через stdio.</li>
+<li><code>[... failed: ...]</code> в выводе: Сервер отклонил вызов инструмента. Сообщение также отправляется Claude как неудачный <code>tool_result</code>, поэтому Claude может повторить попытку с другими аргументами.</li>
+<li><code>Tool ... declares an output schema but returned no structured content</code> или <code>Structured content from tool ... does not match its output schema</code>: результат сервера не удовлетворяет его собственному <code>outputSchema</code>.</li>
+<li><code>Anthropic request failed with ...</code>: текст ответа следует за статусом и называет причину, например неверный ключ или недостаточное количество кредитов.</li>
+<li><code>[Stopped after 10 tool-use turns]</code>: запрос достиг <code>MAX_TOOL_TURNS</code>. Увеличьте константу для рабочих процессов, требующих большего количества раундов.</li>
+</ul>
+</section></div><h2 id="next-steps">Следующие шаги</h2>
+<blockquote>
+<p><a href="https://modelcontextprotocol.io/examples.md">Примеры серверов</a></p>
+<p>Ознакомьтесь с нашей галереей официальных серверов и реализаций MCP.</p>
+</blockquote>
+<p>Эта документация создана и размещена на <a href="https://mintlify.com">Mintlify</a>, платформе документации для разработчиков.</p>
+<h2 id="questions">Вопросы для самопроверки</h2>
+<ol>
+<li>Как клиент соединяется с локальным сервером и получает список инструментов?</li>
+<li>Почему модель должна получить результат инструмента после его выполнения?</li>
+<li>Чем отличаются ответы модели с обычным текстом и с запросом вызова инструмента?</li>
+<li>Какие сведения нужны клиенту для выбора команды запуска Python- или JavaScript-сервера?</li>
+<li>Что следует закрыть при завершении работы клиента и почему?</li>
+</ol>
+</article>
+<nav class="pagination" aria-label="Соседние главы"><a href="09-build-server.html"><small>← Предыдущая глава</small>Создание MCP-сервера</a></nav>
+<footer>Перевод документации Model Context Protocol · <a href="../index.html#sources">Об источниках</a></footer>
+</main>
+<aside class="toc"><nav aria-label="На этой странице"><p>На этой странице</p><a class="h2" href="#next-steps">Следующие шаги</a><a class="h2" href="#questions">Вопросы для самопроверки</a></nav></aside>
+</div></body></html>

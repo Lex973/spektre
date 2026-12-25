@@ -1,9 +1,10 @@
 "use client";
 
+import { usePreferences } from "@/components/site-preferences";
 import Image from "next/image";
 import { useState } from "react";
 import { Notice } from "@/components/ui/notice";
-import { direction, percent, type Coin } from "@/lib/market";
+import { direction, type Coin } from "@/lib/market";
 
 const coinStyle: Record<string, [string, string, string]> = {
   BTC: ["#fff0d6", "#9d5200", "₿"], ETH: ["#e9ecff", "#404cbb", "Ξ"],
@@ -28,6 +29,7 @@ export function CoinIcon({ coin, large }: { coin: Coin; large?: boolean }) {
 }
 
 export function Delta({ value }: { value: number | null }) {
+  const { percent } = usePreferences();
   return <span className={`delta ${direction(value)}`}>{percent(value)}</span>;
 }
 

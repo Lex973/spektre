@@ -30,12 +30,12 @@ export const topUpLabel: Record<TopUp["status"], string> = {
   succeeded: "Зачислено",
 };
 
-export function rubles(amount: number) {
-  return `${new Intl.NumberFormat("ru-RU").format(amount)} ₽`;
+export function rubles(amount: number, locale = "ru-RU") {
+  return `${new Intl.NumberFormat(locale).format(amount)} ₽`;
 }
 
-export function dateTime(value: string) {
-  return new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+export function dateTime(value: string, locale = "ru-RU") {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
 export type Position = {
@@ -64,9 +64,9 @@ export type Valuation = {
   unrealizedPnl: string | null;
 };
 
-export function coinQuantity(decimal: string) {
+export function coinQuantity(decimal: string, locale = "ru-RU") {
   const [whole, fraction] = decimal.split(".");
-  const display = new Intl.NumberFormat("ru-RU").format(BigInt(whole));
+  const display = new Intl.NumberFormat(locale).format(BigInt(whole));
   const tail = fraction?.replace(/0+$/, "");
-  return tail ? `${display},${tail}` : display;
+  return tail ? `${display}${locale === "ru-RU" ? "," : "."}${tail}` : display;
 }

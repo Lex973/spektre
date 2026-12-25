@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  output: process.env.SPEKTRE_STANDALONE === "1" ? "standalone" : undefined,
   devIndicators: false,
   images: { unoptimized: true },
   async rewrites() {

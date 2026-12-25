@@ -1,0 +1,10 @@
+https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro.md
+https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture.md
+https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts.md
+https://modelcontextprotocol.io/docs/2026-07-28/learn/client-concepts.md
+https://modelcontextprotocol.io/docs/2026-07-28/learn/versioning.md
+https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers.md
+https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-remote-servers.md
+https://modelcontextprotocol.io/docs/2026-07-28/develop/build-with-agent-skills.md
+https://modelcontextprotocol.io/docs/2026-07-28/develop/build-server.md
+https://modelcontextprotocol.io/docs/2026-07-28/develop/build-client.md

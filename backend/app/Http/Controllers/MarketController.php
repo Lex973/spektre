@@ -14,6 +14,11 @@ class MarketController extends Controller
         return response()->json($market->overview());
     }
 
+    public function exchangeRates(MarketData $market): JsonResponse
+    {
+        return response()->json($market->exchangeRates());
+    }
+
     public function coin(MarketData $market, string $coin): JsonResponse
     {
         return response()->json(['coin' => $market->coin($coin), 'demo' => (bool) config('services.market_demo')]);

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Подключение локальных серверов MCP · MCP на русском</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script defer src="../assets/reader.js"></script>
+</head><body>
+<a class="skip" href="#main">К содержанию</a>
+<header class="top"><a class="brand" href="../index.html"><span class="mark" aria-hidden="true">M</span><strong>MCP</strong><span>на русском</span></a>
+<span class="edition">Редакция 2026-07-28</span><button class="menu" type="button" aria-controls="chapters" aria-expanded="false">Главы</button></header>
+<div class="layout">
+<aside class="sidebar" id="chapters"><nav aria-label="Главы">
+<label class="filter"><span>Найти главу</span><input type="search" placeholder="Например, версии" data-filter></label>
+<p class="no-results" data-no-results hidden>Главы не найдены.</p><div class="nav-group"><p>Введение</p><a href="../chapters/01-intro.html"><span class="num">01</span>Что такое MCP?</a></div><div class="nav-group"><p>Как устроен MCP</p><a href="../chapters/02-architecture.html"><span class="num">02</span>Обзор архитектуры</a><a href="../chapters/03-server-concepts.html"><span class="num">03</span>Серверы MCP</a><a href="../chapters/04-client-concepts.html"><span class="num">04</span>Клиенты MCP</a><a href="../chapters/05-versioning.html"><span class="num">05</span>Версии протокола</a></div><div class="nav-group"><p>Практика</p><a href="../chapters/06-connect-local-servers.html" aria-current="page"><span class="num">06</span>Подключение локального сервера</a><a href="../chapters/07-connect-remote-servers.html"><span class="num">07</span>Подключение удалённого сервера</a><a href="../chapters/08-build-with-agent-skills.html"><span class="num">08</span>Разработка с навыками агентов</a><a href="../chapters/09-build-server.html"><span class="num">09</span>Создание MCP-сервера</a><a href="../chapters/10-build-client.html"><span class="num">10</span>Создание MCP-клиента</a></div>
+</nav></aside>
+<main id="main">
+<header class="chapter-head">
+<p class="crumb"><a href="../index.html">Содержание</a><span aria-hidden="true">/</span>Глава 06</p>
+<h1>Подключение локальных серверов MCP</h1>
+<div class="source-links"><a href="https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers">Оригинал ↗</a>
+<a href="../../ru/06-connect-local-servers.md" download>Перевод .md</a><a href="../../original/06-connect-local-servers.md" download>Оригинал .md</a></div>
+</header><details class="mobile-toc"><summary>На этой странице</summary><a class="h2" href="#prerequisites">Предварительные требования</a><a class="h3" href="#claude-desktop">Claude Desktop</a><a class="h3" href="#nodejs">Node.js</a><a class="h2" href="#understanding-mcp-servers">Общие сведения о серверах MCP</a><a class="h2" href="#installing-the-filesystem-server">Установка сервера файловой системы</a><a class="h2" href="#using-the-filesystem-server">Использование сервера файловой системы</a><a class="h3" href="#file-management-examples">Примеры управления файлами</a><a class="h3" href="#how-approval-works">Как подтверждаются действия</a><a class="h2" href="#troubleshooting">Устранение неполадок</a><a class="h2" href="#next-steps">Следующие шаги</a><a class="h2" href="#questions">Вопросы для самопроверки</a></details><article class="article">
+<blockquote>
+<p>Узнайте, как расширить Claude Desktop с помощью локальных серверов MCP, чтобы обеспечить доступ к файловой системе и другие эффективные интеграции.</p>
+</blockquote>
+<p>(MCP) расширяют возможности приложений искусственного интеллекта, обеспечивая безопасный контролируемый доступ к локальным ресурсам и инструментам. Многие клиенты поддерживают MCP, что обеспечивает разнообразные возможности интеграции с различными платформами и приложениями.</p>
+<p>В этом руководстве показано, как подключиться к локальным серверам MCP на примере Claude Desktop, одного из многих клиентов, поддерживающих MCP. Хотя мы сосредоточены на реализации Claude Desktop, эти концепции широко применимы и к другим MCP-совместимым клиентам. К концу этого руководства Claude сможет взаимодействовать с файлами на вашем компьютере, создавать новые документы, упорядочивать папки и выполнять поиск в вашей файловой системе — и все это с вашего явного разрешения на каждое действие.</p>
+<p><a class="source-image" href="https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers" title="Claude Desktop с интеграцией файловой системы, демонстрирующей возможности управления файлами">Иллюстрация в оригинале ↗</a></p>
+<h2 id="prerequisites">Предварительные требования</h2>
+<p>Прежде чем приступить к работе с этим руководством, убедитесь, что в вашей системе установлено следующее:</p>
+<h3 id="claude-desktop">Claude Desktop</h3>
+<p>Загрузите и установите <a href="https://claude.ai/download">Claude Desktop</a> для вашей операционной системы. Claude Desktop доступен для macOS, Windows и Linux.</p>
+<p>Если у вас уже установлен Claude Desktop, убедитесь, что вы используете последнюю версию, щелкнув меню Claude и выбрав «Проверить наличие обновлений...».</p>
+<h3 id="nodejs">Node.js</h3>
+<p>Для работы сервера файловой системы и многих других серверов MCP требуется Node.js. Проверьте установку Node.js, открыв терминал или командную строку и выполнив:</p>
+<pre><code class="language-bash">node --version
+</code></pre>
+<p>Если Node.js не установлен, загрузите его с <a href="https://nodejs.org/">nodejs.org</a>. Мы рекомендуем версию LTS (долгосрочная поддержка) для обеспечения стабильности. Серверу файловой системы требуется Node.js 24 или новее.</p>
+<h2 id="understanding-mcp-servers">Общие сведения о серверах MCP</h2>
+<p>Серверы MCP — это программы, которые запускаются на вашем компьютере и предоставляют Claude Desktop определенные возможности через стандартизированный протокол. Каждый сервер предоставляет инструменты, которые Claude может использовать для выполнения действий с вашего одобрения. Сервер файловой системы, который мы установим, предоставляет инструменты для:</p>
+<ul>
+<li>Чтение содержимого файлов и структуры каталогов</li>
+<li>Создание новых файлов и каталогов</li>
+<li>Перемещение и переименование файлов</li>
+<li>Поиск файлов по имени или содержимому</li>
+</ul>
+<p>Все действия требуют вашего явного одобрения перед выполнением, гарантируя, что вы сохраните полный контроль над тем, к чему Claude может получить доступ и изменить.</p>
+<h2 id="installing-the-filesystem-server">Установка сервера файловой системы</h2>
+<p>Этот процесс включает настройку Claude Desktop для автоматического запуска сервера файловой системы при каждом запуске приложения. Эта конфигурация выполняется с помощью файла JSON, который сообщает Claude Desktop, какие серверы запускать и как к ним подключаться.</p>
+<p><strong>1. Откройте настройки Claude Desktop</strong></p>
+<p>Начните с доступа к настройкам Claude Desktop. Нажмите на меню Claude в строке меню вашей системы (а не на настройки в самом окне Claude) и выберите «Настройки...».</p>
+<p>В macOS это отображается в верхней строке меню:</p>
+<p><a class="source-image" href="https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers" title="Меню Claude Desktop, показывающее опцию «Настройки»">Иллюстрация в оригинале ↗</a></p>
+<p>Откроется окно конфигурации Claude Desktop, которое отделено от настроек вашей учетной записи Claude.</p>
+<p><strong>2. Доступ к настройкам разработчика</strong></p>
+<p>В окне «Настройки» перейдите на вкладку «Разработчик» на левой боковой панели. В этом разделе содержатся параметры настройки серверов MCP и другие функции разработчика.</p>
+<p>Нажмите кнопку «Редактировать конфигурацию», чтобы открыть файл конфигурации:</p>
+<p><a class="source-image" href="https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers" title="В настройках разработчика отображается кнопка «Изменить конфигурацию»">Иллюстрация в оригинале ↗</a></p>
+<p>Это действие создает новый файл конфигурации, если он не существует, или открывает существующую конфигурацию. Файл находится по адресу:</p>
+<ul>
+<li><strong>macOS</strong>: <code>~/Library/Application Support/Claude/claude_desktop_config.json</code></li>
+<li><strong>Windows</strong>: <code>%APPDATA%\Claude\claude_desktop_config.json</code></li>
+<li><strong>Linux</strong>: <code>~/.config/Claude/claude_desktop_config.json</code></li>
+</ul>
+<p><strong>3. Настройте сервер файловой системы</strong></p>
+<p>Замените содержимое файла конфигурации следующей структурой JSON. Эта конфигурация указывает Claude Desktop запустить сервер файловой системы с доступом к определенным каталогам:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;filesystem&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [
+        &quot;-y&quot;,
+        &quot;@modelcontextprotocol/server-filesystem@2.4.1&quot;,
+        &quot;/Users/username/Desktop&quot;,
+        &quot;/Users/username/Downloads&quot;
+      ]
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;filesystem&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [
+        &quot;-y&quot;,
+        &quot;@modelcontextprotocol/server-filesystem@2.4.1&quot;,
+        &quot;C:\\Users\\username\\Desktop&quot;,
+        &quot;C:\\Users\\username\\Downloads&quot;
+      ]
+    }
+  }
+}
+</code></pre>
+<p>Замените <code>username</code> на фактическое имя пользователя вашего компьютера. Пути, перечисленные в массиве <code>args</code>, определяют, к каким каталогам может обращаться сервер файловой системы. При необходимости вы можете изменить эти пути или добавить дополнительные каталоги.</p>
+<blockquote>
+<p><strong>Совет</strong></p>
+<p><strong>Понимание конфигурации</strong></p>
+<ul>
+<li><code>&quot;filesystem&quot;</code>: понятное имя сервера, которое отображается в Claude Desktop.</li>
+<li><code>&quot;command&quot;: &quot;npx&quot;</code>: использует инструмент npx Node.js для запуска сервера.</li>
+<li><code>&quot;-y&quot;</code>: Автоматически подтверждает установку серверного пакета.</li>
+<li><code>&quot;@modelcontextprotocol/server-filesystem@2.4.1&quot;</code>: имя пакета и точная версия сервера файловой системы.</li>
+<li>Остальные аргументы: каталоги, к которым серверу разрешен доступ.</li>
+</ul>
+</blockquote>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p><strong>Прикрепить версию</strong></p>
+<p>Всегда указывайте точную версию, как показано выше. Проверьте <a href="https://www.npmjs.com/package/@modelcontextprotocol/server-filesystem">страницу npm</a> пакета на наличие текущей версии и обновите PIN-код при выпуске исправления безопасности. Пин-код не охватывает зависимости пакета. См. <a href="https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/local-server-security.md#check-provenance-before-you-install">Безопасность локального сервера</a>.</p>
+</blockquote>
+<blockquote>
+<p><strong>Внимание</strong></p>
+<p><strong>Вопросы безопасности</strong></p>
+<p>Предоставляйте доступ только к тем каталогам, содержимое которых вы готовы разрешить Claude читать и изменять. Сервер работает с правами вашей учетной записи пользователя, поэтому он может выполнять любые операции с файлами, которые вы можете выполнить вручную.</p>
+</blockquote>
+<p><strong>4. Перезагрузите Claude Desktop</strong></p>
+<p>После сохранения файла конфигурации полностью закройте Claude Desktop и перезапустите его. Приложению необходимо перезапуститься, чтобы загрузить новую конфигурацию и запустить сервер MCP.</p>
+<p>После успешного перезапуска щелкните индикатор «Добавить файлы, соединители и т. д. /» <a class="source-image" href="https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers" title="Иллюстрация к примеру">Иллюстрация в оригинале ↗</a> в левом нижнем углу поля ввода беседы:</p>
+<p><a class="source-image" href="https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers" title="Интерфейс Claude Desktop с индикатором сервера MCP">Иллюстрация в оригинале ↗</a></p>
+<p>Нажмите на этот индикатор, затем наведите указатель мыши на «Соединители» и нажмите «Управление соединителями». Выберите «файловая система» в списке соединителей, чтобы просмотреть доступные инструменты сервера файловой системы:</p>
+<p><a class="source-image" href="https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers" title="Доступные инструменты файловой системы в Claude Desktop">Иллюстрация в оригинале ↗</a></p>
+<p>Если сервер файловой системы не подключается, обратитесь к разделу <a href="#troubleshooting">Устранение неполадок</a> для получения инструкций по отладке.</p>
+<h2 id="using-the-filesystem-server">Использование сервера файловой системы</h2>
+<p>После подключения сервера файловой системы Claude теперь может взаимодействовать с вашей файловой системой. Попробуйте эти примеры запросов, чтобы изучить возможности:</p>
+<h3 id="file-management-examples">Примеры управления файлами</h3>
+<ul>
+<li><strong>&quot;Можете ли вы написать стихотворение и сохранить его на моем рабочем столе?&quot;</strong> - Claude сочинит стихотворение и создаст новый текстовый файл на вашем рабочем столе.</li>
+<li><strong>&quot;Какие файлы, связанные с работой, находятся в моей папке загрузок?&quot;</strong> – Claude просканирует ваши загрузки и определит документы, связанные с работой.</li>
+<li><strong>&quot;Пожалуйста, организуйте все изображения на моем рабочем столе в новую папку под названием «Изображения»»</strong> — Claude создаст папку и переместит в нее файлы изображений.</li>
+</ul>
+<h3 id="how-approval-works">Как подтверждаются действия</h3>
+<p>Перед выполнением любой операции с файловой системой Claude запросит ваше одобрение. Это гарантирует, что вы сохраните контроль над всеми действиями:</p>
+<p><a class="source-image" href="https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers" title="Claude запрашивает разрешение на выполнение файловой операции">Иллюстрация в оригинале ↗</a></p>
+<p>Внимательно просмотрите каждый запрос перед его одобрением. Вы всегда можете отклонить запрос, если предлагаемое действие вас не устраивает.</p>
+<h2 id="troubleshooting">Устранение неполадок</h2>
+<p>Если у вас возникли проблемы с настройкой или использованием сервера файловой системы, эти решения помогут решить распространенные проблемы:</p>
+<blockquote>
+<h4 id="server-not-showing-up-in-claude">Сервер не отображается в Claude Desktop</h4>
+<ol>
+<li>Полностью перезапустите Claude Desktop.</li>
+<li>Проверьте синтаксис файла <code>claude_desktop_config.json</code>.</li>
+<li>Убедитесь, что пути к файлам, включенные в <code>claude_desktop_config.json</code>, действительны и что они являются абсолютными, а не относительными.</li>
+<li>Посмотрите <a href="#getting-logs-from-claude-desktop">logs</a>, чтобы узнать, почему сервер не подключается.</li>
+<li>В командной строке попробуйте запустить сервер вручную (заменив <code>username</code>, как вы это делали в <code>claude_desktop_config.json</code>), чтобы увидеть, есть ли какие-либо ошибки:</li>
+</ol>
+<pre><code class="language-bash">npx -y @modelcontextprotocol/server-filesystem@2.4.1 /Users/username/Desktop /Users/username/Downloads
+</code></pre>
+<pre><code class="language-powershell">npx -y @modelcontextprotocol/server-filesystem@2.4.1 C:\Users\username\Desktop C:\Users\username\Downloads
+</code></pre>
+</blockquote>
+<blockquote>
+<h4 id="getting-logs-from-claude-desktop">Получение журналов с Claude Desktop</h4>
+<p>Журналирование Claude.app, связанное с MCP, записывается в файлы журналов в:</p>
+<ul>
+<li>
+<p>macOS: <code>~/Library/Logs/Claude</code></p>
+</li>
+<li>
+<p>Windows: <code>%APPDATA%\Claude\logs</code></p>
+</li>
+<li>
+<p>Linux: <code>~/.config/Claude/logs</code></p>
+</li>
+<li>
+<p><code>mcp.log</code> будет содержать общую регистрацию подключений MCP и сбоев подключения.</p>
+</li>
+<li>
+<p>Файлы с именем <code>mcp-server-SERVERNAME.log</code> будут содержать выходные данные stderr с именованного сервера. Серверы Stdio могут использовать stderr для всех своих журналов, поэтому эти файлы не ограничиваются ошибками.</p>
+</li>
+</ul>
+<p>Вы можете запустить следующую команду, чтобы просмотреть последние журналы и отслеживать все новые (в Windows будут показаны только последние журналы):</p>
+<pre><code class="language-bash">tail -n 20 -f ~/Library/Logs/Claude/mcp*.log
+</code></pre>
+<pre><code class="language-bash">tail -n 20 -f ~/.config/Claude/logs/mcp*.log
+</code></pre>
+<pre><code class="language-powershell">type &quot;$env:AppData\Claude\logs\mcp*.log&quot;
+</code></pre>
+</blockquote>
+<blockquote>
+<h4 id="tool-calls-failing-silently">Вызов инструмента завершается с ошибкой</h4>
+<p>Если Claude пытается использовать инструменты, но у них ничего не получается:</p>
+<ol>
+<li>Проверьте журналы Claude на наличие ошибок.</li>
+<li>Убедитесь, что ваш сервер собирается и работает без ошибок.</li>
+<li>Попробуйте перезапустить Claude Desktop.</li>
+</ol>
+</blockquote>
+<blockquote>
+<h4 id="none-of-this-is-working-what-do-i-do">Ничего из этого не работает. Что мне делать?</h4>
+<p>Обратитесь к нашему <a href="https://modelcontextprotocol.io/docs/2026-07-28/tools/debugging.md">руководству по отладке</a> для получения более эффективных инструментов отладки и более подробных инструкций.</p>
+</blockquote>
+<blockquote>
+<h4 id="enoent-error-and-appdata-in-paths-on-windows">Ошибка ENOENT и <code>$\{APPDATA\}</code> в путях в Windows</h4>
+<p>Если ваш настроенный сервер не загружается и вы видите в его журналах ошибку, ссылающуюся на <code>${APPDATA}</code> в пути, вам может потребоваться добавить расширенное значение <code>%APPDATA%</code> к вашему ключу <code>env</code> в <code>claude_desktop_config.json</code>:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;filesystem&quot;: {
+      &quot;command&quot;: &quot;npx&quot;,
+      &quot;args&quot;: [
+        &quot;-y&quot;,
+        &quot;@modelcontextprotocol/server-filesystem@2.4.1&quot;,
+        &quot;C:\\Users\\username\\Desktop&quot;,
+        &quot;C:\\Users\\username\\Downloads&quot;
+      ],
+      &quot;env&quot;: {
+        &quot;APPDATA&quot;: &quot;C:\\Users\\username\\AppData\\Roaming&quot;
+      }
+    }
+  }
+}
+</code></pre>
+<p>После внесения этих изменений запустите Claude Desktop еще раз.</p>
+<blockquote>
+<p><strong>Внимание</strong></p>
+<p><strong>npm должен быть установлен глобально</strong></p>
+<p>Команда <code>npx</code> может продолжать давать сбой, если вы не установили npm глобально. Если npm уже установлен глобально, вы обнаружите, что <code>%APPDATA%\npm</code> существует в вашей системе. Если нет, вы можете установить npm глобально, выполнив следующую команду:</p>
+<pre><code class="language-bash">npm install -g npm
+</code></pre>
+</blockquote>
+</blockquote>
+<h2 id="next-steps">Следующие шаги</h2>
+<p>Теперь, когда вы успешно подключили Claude Desktop к локальному серверу MCP, изучите эти варианты, чтобы расширить свою настройку:</p>
+<blockquote>
+<p><a href="https://registry.modelcontextprotocol.io/">Исследовать другие серверы</a></p>
+<p>Просмотрите серверы, опубликованные в реестре MCP.</p>
+</blockquote>
+<blockquote>
+<p><a href="09-build-server.html">Создайте свой собственный сервер</a></p>
+<p>Создавайте собственные серверы MCP, адаптированные к вашим конкретным рабочим процессам и интеграциям.</p>
+</blockquote>
+<blockquote>
+<p><a href="07-connect-remote-servers.html">Подключение к удаленным серверам</a></p>
+<p>Узнайте, как подключить Claude к удаленным серверам MCP для использования облачных инструментов и услуг.</p>
+</blockquote>
+<blockquote>
+<p><a href="02-architecture.html">Понять протокол</a></p>
+<p>Узнайте больше о том, как работает MCP и его архитектуру.</p>
+</blockquote>
+<p>Эта документация создана и размещена на <a href="https://mintlify.com">Mintlify</a>, платформе документации для разработчиков.</p>
+<h2 id="questions">Вопросы для самопроверки</h2>
+<ol>
+<li>Какие компоненты нужны для запуска Filesystem Server из Claude Desktop и зачем нужен каждый из них?</li>
+<li>Как команда запуска в конфигурации ограничивает каталоги, доступные серверу?</li>
+<li>Как проверить, что приложение загрузило изменённый конфигурационный файл и сервер запустился?</li>
+<li>Где искать причину, если сервер не появляется или инструмент завершается ошибкой?</li>
+<li>Что происходит, когда инструмент хочет изменить файл, и какую роль в этом играет подтверждение пользователя?</li>
+</ol>
+</article>
+<nav class="pagination" aria-label="Соседние главы"><a href="05-versioning.html"><small>← Предыдущая глава</small>Версии протокола</a><a href="07-connect-remote-servers.html"><small>Следующая глава →</small>Подключение удалённого сервера</a></nav>
+<footer>Перевод документации Model Context Protocol · <a href="../index.html#sources">Об источниках</a></footer>
+</main>
+<aside class="toc"><nav aria-label="На этой странице"><p>На этой странице</p><a class="h2" href="#prerequisites">Предварительные требования</a><a class="h3" href="#claude-desktop">Claude Desktop</a><a class="h3" href="#nodejs">Node.js</a><a class="h2" href="#understanding-mcp-servers">Общие сведения о серверах MCP</a><a class="h2" href="#installing-the-filesystem-server">Установка сервера файловой системы</a><a class="h2" href="#using-the-filesystem-server">Использование сервера файловой системы</a><a class="h3" href="#file-management-examples">Примеры управления файлами</a><a class="h3" href="#how-approval-works">Как подтверждаются действия</a><a class="h2" href="#troubleshooting">Устранение неполадок</a><a class="h2" href="#next-steps">Следующие шаги</a><a class="h2" href="#questions">Вопросы для самопроверки</a></nav></aside>
+</div></body></html>

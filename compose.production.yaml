@@ -1,0 +1,74 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?Set SITE_DOMAIN in .env.deploy}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - frontend
+      - backend
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      BACKEND_ORIGIN: http://backend
+      NEXT_TELEMETRY_DISABLED: "1"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    command: ["sh", "-ec", "php artisan migrate --force && exec apache2-foreground"]
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Set APP_KEY in .env.deploy}
+      APP_URL: https://${SITE_DOMAIN}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      DB_HOST: database
+      DB_DATABASE: spectr
+      DB_USERNAME: spectr
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.deploy}
+      SESSION_DRIVER: database
+      SESSION_SECURE_COOKIE: "true"
+      CACHE_STORE: database
+      MARKET_DEMO: ${MARKET_DEMO:-false}
+      COINGECKO_API_KEY: ${COINGECKO_API_KEY:-}
+      NEWS_DEMO: ${NEWS_DEMO:-false}
+      NEWSDATA_API_KEY: ${NEWSDATA_API_KEY:-}
+      PAYMENT_DEMO: ${PAYMENT_DEMO:-true}
+      YOOKASSA_SHOP_ID: ${YOOKASSA_SHOP_ID:-}
+      YOOKASSA_SECRET_KEY: ${YOOKASSA_SECRET_KEY:-}
+
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: spectr
+      POSTGRES_USER: spectr
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.deploy}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "spectr", "-d", "spectr"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  postgres-data:
+  caddy-data:

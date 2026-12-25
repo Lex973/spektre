@@ -124,12 +124,12 @@ body { min-height: 100dvh; display: flex; flex-direction: column; isolation: iso
 }
 
 .site-background-glow {
-  --glow-size: min(105vw, 42rem);
+  --glow-size: min(85vw, 32rem);
   position: absolute;
   inset: 0 auto auto 0;
   width: var(--glow-size);
   aspect-ratio: 1;
-  background: radial-gradient(circle, #f4b65d27 0, #f4b65d0f 31%, transparent 68%);
+  background: radial-gradient(circle, #f4b65d18 0, #f4b65d09 31%, transparent 68%);
   opacity: 0;
   transform: translate3d(calc(var(--glow-x, 0px) - var(--glow-size) / 2), calc(var(--glow-y, 0px) - var(--glow-size) / 2), 0);
 }
@@ -147,7 +147,7 @@ h2 { font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.25; }
 .page-space { padding-block: 44px 72px; flex: 1; }
 .subtle { color: var(--muted-foreground); }
 .site-header { background: color-mix(in srgb, var(--card) 86%, transparent); border-bottom: 1px solid #ffffff0f; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
-.header-inner { min-height: 70px; display: flex; align-items: center; gap: 38px; }
+.header-inner { min-height: 70px; display: flex; align-items: center; gap: clamp(.55rem, 2vw, 1.65rem); }
 .brand { display: inline-flex; gap: 7px; align-items: center; white-space: nowrap; font-size: 1.18rem; line-height: 1; font-weight: 620; letter-spacing: -.036em; }
 .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; color: var(--primary-foreground); background: var(--primary); border-radius: 6px; }
 .brand-mark svg { width: 20px; height: 20px; }
@@ -155,7 +155,19 @@ h2 { font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.25; }
 .main-nav, .account-actions { display: flex; align-items: center; gap: 20px; }
 .main-nav { font-size: .81rem; font-weight: 490; color: var(--muted-foreground); }
 .main-nav a:hover, .footer-inner a:hover { color: var(--primary); }
-.account-actions { margin-left: auto; gap: 7px; }
+.account-actions { gap: 7px; }
+
+.display-settings { display: flex; gap: 5px; margin-inline-start: auto; }
+.display-settings .select-trigger {
+  height: 1.85rem;
+  gap: .28rem;
+  padding-inline: .4rem;
+  font-size: .73rem;
+}
+.display-settings .select-trigger svg { width: .72rem; height: .72rem; }
+.display-settings .select-chevron { margin-inline-start: 0; }
+.exchange-rate-status { display: flex; align-items: baseline; gap: .55rem; padding-block-start: .45rem; color: var(--muted-foreground); font-size: .72rem; }
+.exchange-rate-status button { color: var(--primary); text-decoration: underline; cursor: pointer; }
 .site-footer { background: var(--card); border-top: 1px solid var(--border); margin-top: auto; }
 .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 23px; color: var(--muted-foreground); font-size: .76rem; }
 .footer-inner .brand { color: var(--foreground); }
@@ -169,12 +181,24 @@ h2 { font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.25; }
 .form-stack input { height: 41px; }
 .form-stack button { min-height: 35px; }
 .auth-switch a { color: var(--primary); font-weight: 580; text-decoration: underline; }
+@media (max-width: 840px) {
+  .header-inner { min-height: 46px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px; padding-top: 9px; }
+  .main-nav { grid-column: 2; grid-row: 1; justify-self: end; gap: 15px; padding-block: 3px; }
+  .account-actions { grid-column: 2; grid-row: 2; justify-self: end; margin-bottom: .45rem; gap: 5px; }
+  .account-actions a { padding-inline: .5rem; font-size: .73rem; }
+  .display-settings { grid-column: 1; grid-row: 2; justify-self: start; margin: 0 0 .45rem; }
+}
+@media (max-width: 540px) {
+  .main-nav { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+  .display-settings, .account-actions { grid-row: 3; }
+  .display-settings .select-trigger { padding-inline: .3rem; }
+}
+@media (max-width: 360px) {
+  .display-settings { grid-column: 1 / -1; margin-bottom: 0; }
+  .account-actions { grid-column: 1 / -1; grid-row: 4; justify-self: start; }
+}
 @media (max-width: 700px) {
   .site-width { width: calc(100% - 30px); }
-  .header-inner { min-height: 46px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px; padding-top: 9px; }
-  .main-nav { grid-column: 1 / -1; grid-row: 2; gap: 15px; padding-block: 3px 9px; }
-  .account-actions { margin-left: 0; justify-content: flex-end; gap: 5px; }
-  .account-actions a { padding-inline: .5rem; font-size: .73rem; }
   .footer-inner { flex-wrap: wrap; }
   .page-space { padding-block: 27px 50px; }
 }
@@ -333,8 +357,17 @@ h2 { font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.25; }
   .coin-plot { height: 247px; }
 }
 
-.profile-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 22px; }
+.profile-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 22px; }
 .profile-heading p { margin-top: 6px; overflow-wrap: anywhere; }
+.profile-heading-actions, .profile-edit-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.profile-editor { margin-bottom: 20px; }
+.profile-edit-form, .profile-edit-form fieldset { display: grid; min-width: 0; gap: .75rem; }
+.profile-edit-form fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.profile-edit-form fieldset > div { display: grid; gap: .25rem; }
+.profile-edit-form fieldset p { font-size: .73rem; }
+@media (max-width: 660px) {
+  .profile-edit-form fieldset { grid-template-columns: minmax(0, 1fr); }
+}
 .profile-page > .notice { margin-bottom: .55rem; }
 .profile-overview { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); gap: 18px; align-items: stretch; margin-bottom: 20px; }
 .wallet-card { min-height: 144px; color: var(--foreground); background: radial-gradient(ellipse at 100% 0, #f4b65d17, transparent 80%), var(--card); padding: 20px; gap: 6px; }
@@ -463,9 +496,13 @@ h2 { font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.25; }
 @media (prefers-reduced-motion: no-preference) {
   :root { scroll-behavior: smooth; }
 
-  .market-hero, .metric-grid, .coin-plot, .news-grid {
-    animation: section-appear 220ms ease-out both;
+  .market-hero, .metric-card, .coin-plot, .coin-sidebar > *, .auth-card, .profile-overview, .news-grid {
+    animation: section-appear 240ms cubic-bezier(.2, .75, .3, 1) backwards;
   }
+
+  .metric-card:nth-child(2) { animation-delay: 45ms; }
+  .metric-card:nth-child(3), .coin-sidebar > :nth-child(2) { animation-delay: 90ms; }
+  .periods button { transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease; }
 
   .news-card {
     transition: background-color 155ms ease-out, border-color 155ms ease-out, transform 155ms ease-out;

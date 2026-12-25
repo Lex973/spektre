@@ -1,0 +1,2547 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Создание сервера MCP · MCP на русском</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script defer src="../assets/reader.js"></script>
+</head><body>
+<a class="skip" href="#main">К содержанию</a>
+<header class="top"><a class="brand" href="../index.html"><span class="mark" aria-hidden="true">M</span><strong>MCP</strong><span>на русском</span></a>
+<span class="edition">Редакция 2026-07-28</span><button class="menu" type="button" aria-controls="chapters" aria-expanded="false">Главы</button></header>
+<div class="layout">
+<aside class="sidebar" id="chapters"><nav aria-label="Главы">
+<label class="filter"><span>Найти главу</span><input type="search" placeholder="Например, версии" data-filter></label>
+<p class="no-results" data-no-results hidden>Главы не найдены.</p><div class="nav-group"><p>Введение</p><a href="../chapters/01-intro.html"><span class="num">01</span>Что такое MCP?</a></div><div class="nav-group"><p>Как устроен MCP</p><a href="../chapters/02-architecture.html"><span class="num">02</span>Обзор архитектуры</a><a href="../chapters/03-server-concepts.html"><span class="num">03</span>Серверы MCP</a><a href="../chapters/04-client-concepts.html"><span class="num">04</span>Клиенты MCP</a><a href="../chapters/05-versioning.html"><span class="num">05</span>Версии протокола</a></div><div class="nav-group"><p>Практика</p><a href="../chapters/06-connect-local-servers.html"><span class="num">06</span>Подключение локального сервера</a><a href="../chapters/07-connect-remote-servers.html"><span class="num">07</span>Подключение удалённого сервера</a><a href="../chapters/08-build-with-agent-skills.html"><span class="num">08</span>Разработка с навыками агентов</a><a href="../chapters/09-build-server.html" aria-current="page"><span class="num">09</span>Создание MCP-сервера</a><a href="../chapters/10-build-client.html"><span class="num">10</span>Создание MCP-клиента</a></div>
+</nav></aside>
+<main id="main">
+<header class="chapter-head">
+<p class="crumb"><a href="../index.html">Содержание</a><span aria-hidden="true">/</span>Глава 09</p>
+<h1>Создание сервера MCP</h1>
+<div class="source-links"><a href="https://modelcontextprotocol.io/docs/2026-07-28/develop/build-server">Оригинал ↗</a>
+<a href="../../ru/09-build-server.md" download>Перевод .md</a><a href="../../original/09-build-server.md" download>Оригинал .md</a></div>
+</header><details class="mobile-toc"><summary>На этой странице</summary><a class="h3" href="#what-well-be-building">Что мы создадим</a><a class="h3" href="#core-mcp-concepts">Основные концепции MCP</a><a class="h3" href="#test-with-commands">Проверка с помощью запросов</a><a class="h2" href="#whats-happening-under-the-hood">Как это работает</a><a class="h2" href="#troubleshooting">Устранение неполадок</a><a class="h2" href="#next-steps">Следующие шаги</a><a class="h2" href="#questions">Вопросы для самопроверки</a></details><article class="article">
+<blockquote>
+<p>Начните создавать собственный сервер для использования в Claude Desktop и других клиентах.</p>
+</blockquote>
+<p>В этом руководстве мы создадим простой сервер погоды MCP и подключим его к хосту Claude Desktop.</p>
+<h3 id="what-well-be-building">Что мы создадим</h3>
+<p>Мы создадим сервер, который будет использовать два инструмента: <code>get_alerts</code> и <code>get_forecast</code>. Затем мы подключим сервер к хосту MCP (в данном случае Claude Desktop):</p>
+<p><a class="source-image" href="https://modelcontextprotocol.io/docs/2026-07-28/develop/build-server" title="Иллюстрация к примеру">Иллюстрация в оригинале ↗</a></p>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Серверы могут подключаться к любому клиенту. Для простоты мы выбрали Claude Desktop, но у нас также есть руководство по <a href="10-build-client.html">созданию собственного клиента</a>.</p>
+</blockquote>
+<h3 id="core-mcp-concepts">Основные концепции MCP</h3>
+<p>Серверы MCP могут предоставлять три основных типа возможностей:</p>
+<ol>
+<li><strong><a href="03-server-concepts.html#resources">Ресурсы</a></strong>: данные в формате файла, которые могут быть прочитаны клиентами (например, ответы API или содержимое файла).</li>
+<li><strong><a href="03-server-concepts.html#tools">Инструменты</a></strong>: Функции, которые могут вызываться из LLM (с одобрения пользователя).</li>
+<li><strong><a href="03-server-concepts.html#prompts">Промпты</a></strong>: предварительно написанные шаблоны, которые помогают пользователям выполнять конкретные задачи.</li>
+</ol>
+<p>В этом руководстве основное внимание будет уделено инструментам.</p>
+<nav class="tabs" aria-label="Языки программирования"><a href="#lang-python" data-language="python">Python</a><a href="#lang-typescript" data-language="typescript">TypeScript</a><a href="#lang-java" data-language="java">Java</a><a href="#lang-kotlin" data-language="kotlin">Kotlin</a><a href="#lang-csharp" data-language="csharp">C#</a><a href="#lang-ruby" data-language="ruby">Ruby</a><a href="#lang-rust" data-language="rust">Rust</a><a href="#lang-go" data-language="go">Go</a></nav><div class="panels"><section class="language" id="lang-python" data-panel="python"><h2 class="language-title">Python</h2><p>Давайте начнем с создания нашего сервера погоды! <a href="https://github.com/modelcontextprotocol/quickstart-resources/tree/main/weather-server-python">Вы можете найти полный код того, что мы будем создавать, здесь.</a></p>
+<h3 id="prerequisite-knowledge">Что нужно знать</h3>
+<p>В этом кратком руководстве предполагается, что вы знакомы с:</p>
+<ul>
+<li>Python</li>
+<li>LLM, такие как Claude</li>
+</ul>
+<h3 id="logging-in-mcp-servers">Логирование на серверах MCP</h3>
+<p>При реализации серверов MCP будьте осторожны с ведением журналов:</p>
+<p><strong>Для серверов с транспортом stdio:</strong> Никогда не записывайте в стандартный вывод. Запись в стандартный вывод приведет к повреждению сообщений JSON-RPC и поломке вашего сервера. Функция <code>print()</code> по умолчанию записывает данные в стандартный вывод, поэтому не допускайте ее использования на сервере STDIO.</p>
+<p><strong>Для серверов на основе HTTP:</strong> Логи можно писать в стандартный вывод, поскольку он не используется для передачи HTTP-ответов.</p>
+<h3 id="best-practices">Лучшие практики</h3>
+<ul>
+<li>Используйте модуль <code>logging</code> стандартной библиотеки, который записывает в stderr.</li>
+<li>Создайте отдельный логгер для каждого модуля с помощью <code>logging.getLogger(__name__)</code> и вызывайте его из своих инструментов.</li>
+</ul>
+<h3 id="quick-examples">Короткие примеры</h3>
+<pre><code class="language-python">import logging
+
+logger = logging.getLogger(__name__)
+
+# ❌ Bad (STDIO)
+print(&quot;Processing request&quot;)
+
+# ✅ Good (STDIO)
+logger.info(&quot;Processing request&quot;)  # writes to stderr
+</code></pre>
+<h3 id="system-requirements">Системные требования</h3>
+<ul>
+<li>Установлен Python 3.10 или более поздней версии.</li>
+<li>Необходимо использовать <a href="https://github.com/modelcontextprotocol/python-sdk">Python MCP SDK</a> 2.0.0 или выше (см. <a href="https://py.sdk.modelcontextprotocol.io/">документацию SDK</a>).</li>
+</ul>
+<h3 id="set-up-your-environment">Настройка среды</h3>
+<p>Сначала давайте установим <code>uv</code> и настроим наш проект и среду Python:</p>
+<pre><code class="language-bash">curl -LsSf https://astral.sh/uv/install.sh | sh
+</code></pre>
+<pre><code class="language-powershell">powershell -ExecutionPolicy ByPass -c &quot;irm https://astral.sh/uv/install.ps1 | iex&quot;
+</code></pre>
+<p>После этого обязательно перезагрузите терминал, чтобы убедиться, что команда <code>uv</code> принята.</p>
+<p>Теперь создадим и настроим наш проект:</p>
+<pre><code class="language-bash"># Create a new directory for our project
+uv init weather
+cd weather
+
+# Create virtual environment and activate it
+uv venv
+source .venv/bin/activate
+
+# Install dependencies
+uv add &quot;mcp[cli]&quot;
+
+# Create our server file
+touch weather.py
+</code></pre>
+<pre><code class="language-powershell"># Create a new directory for our project
+uv init weather
+cd weather
+
+# Create virtual environment and activate it
+uv venv
+.venv\Scripts\activate
+
+# Install dependencies
+uv add mcp[cli]
+
+# Create our server file
+new-item weather.py
+</code></pre>
+<p>Теперь давайте углубимся в создание вашего сервера.</p>
+<h2 id="building-your-server">Создание вашего сервера</h2>
+<h3 id="importing-packages-and-setting-up-the-instance">Импорт пакетов и настройка экземпляра</h3>
+<p>Добавьте это в начало вашего <code>weather.py</code>:</p>
+<pre><code class="language-python">from typing import Any
+
+import httpx2
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+
+# Initialize MCPServer
+mcp = MCPServer(&quot;weather&quot;)
+
+# Constants
+NWS_API_BASE = &quot;https://api.weather.gov&quot;
+USER_AGENT = &quot;weather-app/1.0&quot;
+</code></pre>
+<p><code>httpx2</code> — это HTTP-клиент, от которого зависит сам SDK, поэтому установка <code>mcp</code> уже привела к его появлению.</p>
+<p>Класс MCPServer использует подсказки типов Python и строки документации для автоматического создания определений инструментов, что упрощает создание и поддержку инструментов MCP.</p>
+<h3 id="helper-functions">Вспомогательные функции</h3>
+<p>Далее давайте добавим наши вспомогательные функции для запроса и форматирования данных из API Национальной метеорологической службы:</p>
+<pre><code class="language-python">async def make_nws_request(url: str) -&gt; dict[str, Any] | None:
+    &quot;&quot;&quot;Make a request to the NWS API with proper error handling.&quot;&quot;&quot;
+    headers = {&quot;User-Agent&quot;: USER_AGENT, &quot;Accept&quot;: &quot;application/geo+json&quot;}
+    async with httpx2.AsyncClient(follow_redirects=True) as client:
+        try:
+            response = await client.get(url, headers=headers, timeout=30.0)
+            response.raise_for_status()
+            return response.json()
+        except Exception:
+            return None
+
+
+def format_alert(feature: dict) -&gt; str:
+    &quot;&quot;&quot;Format an alert feature into a readable string.&quot;&quot;&quot;
+    props = feature[&quot;properties&quot;]
+    return f&quot;&quot;&quot;
+Event: {props.get(&quot;event&quot;, &quot;Unknown&quot;)}
+Area: {props.get(&quot;areaDesc&quot;, &quot;Unknown&quot;)}
+Severity: {props.get(&quot;severity&quot;, &quot;Unknown&quot;)}
+Description: {props.get(&quot;description&quot;, &quot;No description available&quot;)}
+Instructions: {props.get(&quot;instruction&quot;, &quot;No specific instructions provided&quot;)}
+&quot;&quot;&quot;
+</code></pre>
+<h3 id="implementing-tool-execution">Реализация выполнения инструмента</h3>
+<p>Обработчик выполнения инструмента отвечает за фактическое выполнение логики каждого инструмента. Давайте добавим это:</p>
+<pre><code class="language-python">@mcp.tool()
+async def get_alerts(state: str) -&gt; str:
+    &quot;&quot;&quot;Get weather alerts for a US state.
+
+    Args:
+        state: Two-letter US state code (e.g. CA, NY)
+    &quot;&quot;&quot;
+    url = f&quot;{NWS_API_BASE}/alerts/active/area/{state.upper()}&quot;
+    data = await make_nws_request(url)
+
+    if not data or &quot;features&quot; not in data:
+        raise ToolError(&quot;Unable to fetch alerts.&quot;)
+
+    if not data[&quot;features&quot;]:
+        return &quot;No active alerts for this state.&quot;
+
+    alerts = [format_alert(feature) for feature in data[&quot;features&quot;]]
+    return &quot;\n---\n&quot;.join(alerts)
+
+
+@mcp.tool()
+async def get_forecast(latitude: float, longitude: float) -&gt; str:
+    &quot;&quot;&quot;Get weather forecast for a location.
+
+    Args:
+        latitude: Latitude of the location
+        longitude: Longitude of the location
+    &quot;&quot;&quot;
+    # First get the forecast grid endpoint
+    points_url = f&quot;{NWS_API_BASE}/points/{latitude},{longitude}&quot;
+    points_data = await make_nws_request(points_url)
+
+    if not points_data:
+        raise ToolError(&quot;Unable to fetch forecast data for this location.&quot;)
+
+    # Get the forecast URL from the points response
+    forecast_url = points_data[&quot;properties&quot;][&quot;forecast&quot;]
+    forecast_data = await make_nws_request(forecast_url)
+
+    if not forecast_data:
+        raise ToolError(&quot;Unable to fetch detailed forecast.&quot;)
+
+    # Format the periods into a readable forecast
+    periods = forecast_data[&quot;properties&quot;][&quot;periods&quot;]
+    if not periods:
+        raise ToolError(&quot;No forecast periods available.&quot;)
+
+    forecasts = []
+    for period in periods[:5]:  # Only show next 5 periods
+        forecast = f&quot;&quot;&quot;
+{period[&quot;name&quot;]}:
+Temperature: {period[&quot;temperature&quot;]}°{period[&quot;temperatureUnit&quot;]}
+Wind: {period[&quot;windSpeed&quot;]} {period[&quot;windDirection&quot;]}
+Forecast: {period[&quot;detailedForecast&quot;]}
+&quot;&quot;&quot;
+        forecasts.append(forecast)
+
+    return &quot;\n---\n&quot;.join(forecasts)
+</code></pre>
+<h3 id="running-the-server">Запуск сервера</h3>
+<p>Наконец, давайте инициализируем и запустим сервер:</p>
+<pre><code class="language-python">if __name__ == &quot;__main__&quot;:
+    mcp.run(transport=&quot;stdio&quot;)
+</code></pre>
+<p>Ваш сервер готов! Запустите <code>uv run weather.py</code>, чтобы запустить сервер MCP, который будет прослушивать сообщения от хостов MCP.</p>
+<p>Давайте теперь проверим ваш сервер на существующем хосте MCP, Claude Desktop.</p>
+<h2 id="testing-your-server-with-claude-for-desktop">Тестирование вашего сервера с помощью Claude Desktop</h2>
+<p>Прежде всего убедитесь, что у вас установлен Claude Desktop. <a href="https://claude.ai/download">Вы можете установить последнюю версию здесь.</a> Если у вас уже есть Claude для рабочего стола, <strong>убедитесь, что она обновлена до последней версии.</strong></p>
+<p>Нам нужно настроить Claude для рабочего стола для любого сервера MCP, который вы хотите использовать. Для этого откройте конфигурацию приложения Claude для настольного компьютера по адресу <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> в текстовом редакторе. Обязательно создайте файл, если он не существует.</p>
+<p>Например, если у вас установлен <a href="https://code.visualstudio.com/">VS Code</a>:</p>
+<pre><code class="language-bash">code ~/.config/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-bash">code ~/Library/Application\ Support/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-powershell">code $env:AppData\Claude\claude_desktop_config.json
+</code></pre>
+<p>Затем вы добавите свои серверы в ключ <code>mcpServers</code>. Элементы пользовательского интерфейса MCP будут отображаться в Claude Desktop только в том случае, если хотя бы один сервер настроен правильно.</p>
+<p>В этом случае мы добавим наш единственный сервер погоды следующим образом:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;weather&quot;: {
+      &quot;command&quot;: &quot;uv&quot;,
+      &quot;args&quot;: [
+        &quot;--directory&quot;,
+        &quot;/ABSOLUTE/PATH/TO/PARENT/FOLDER/weather&quot;,
+        &quot;run&quot;,
+        &quot;weather.py&quot;
+      ]
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;weather&quot;: {
+      &quot;command&quot;: &quot;uv&quot;,
+      &quot;args&quot;: [
+        &quot;--directory&quot;,
+        &quot;C:\\ABSOLUTE\\PATH\\TO\\PARENT\\FOLDER\\weather&quot;,
+        &quot;run&quot;,
+        &quot;weather.py&quot;
+      ]
+    }
+  }
+}
+</code></pre>
+<blockquote>
+<p><strong>Внимание</strong></p>
+<p>Возможно, вам придется указать полный путь к исполняемому файлу <code>uv</code> в поле <code>command</code>. Вы можете получить это, запустив <code>which uv</code> в macOS/Linux или <code>where uv</code> в Windows.</p>
+</blockquote>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Убедитесь, что вы указали абсолютный путь к вашему серверу. Вы можете получить это, запустив <code>pwd</code> в macOS/Linux или <code>cd</code> в командной строке Windows. В Windows не забудьте использовать двойную обратную косую черту (<code>\\</code>) или прямую косую черту (<code>/</code>) в пути JSON.</p>
+</blockquote>
+<p>Это сообщает Claude для рабочего стола:</p>
+<ol>
+<li>Есть сервер MCP с именем «погода».</li>
+<li>Чтобы запустить его, запустив <code>uv --directory /ABSOLUTE/PATH/TO/PARENT/FOLDER/weather run weather.py</code></li>
+</ol>
+<p>Сохраните файл и перезапустите <strong>Claude для Desktop</strong>.</p>
+</section><section class="language" id="lang-typescript" data-panel="typescript"><h2 class="language-title">TypeScript</h2><p>Давайте начнем с создания нашего сервера погоды! <a href="https://github.com/modelcontextprotocol/quickstart-resources/tree/main/weather-server-typescript">Вы можете найти полный код того, что мы будем создавать, здесь.</a></p>
+<h3 id="prerequisite-knowledge-2">Что нужно знать</h3>
+<p>В этом кратком руководстве предполагается, что вы знакомы с:</p>
+<ul>
+<li>TypeScript</li>
+<li>LLM, такие как Claude</li>
+</ul>
+<h3 id="logging-in-mcp-servers-2">Логирование на серверах MCP</h3>
+<p>При реализации серверов MCP будьте осторожны с ведением журналов:</p>
+<p><strong>Для серверов с транспортом stdio:</strong> Никогда не используйте <code>console.log()</code>, поскольку по умолчанию он записывает в стандартный вывод (stdout). Запись в стандартный вывод приведет к повреждению сообщений JSON-RPC и поломке вашего сервера.</p>
+<p>**Для серверов на основе HTTP: ** Логи можно писать в стандартный вывод, поскольку он не используется для передачи HTTP-ответов.</p>
+<h3 id="best-practices-2">Лучшие практики</h3>
+<ul>
+<li>Используйте <code>console.error()</code>, который записывает в stderr, или используйте библиотеку журналирования, которая записывает в stderr или файлы.</li>
+</ul>
+<h3 id="quick-examples-2">Короткие примеры</h3>
+<pre><code class="language-javascript">// ❌ Bad (STDIO)
+console.log(&quot;Server started&quot;);
+
+// ✅ Good (STDIO)
+console.error(&quot;Server started&quot;); // stderr is safe
+</code></pre>
+<h3 id="system-requirements-2">Системные требования</h3>
+<p>Для TypeScript убедитесь, что у вас установлена последняя версия Node.</p>
+<h3 id="set-up-your-environment-2">Настройка среды</h3>
+<p>Сначала давайте установим Node.js и npm, если вы еще этого не сделали. Вы можете скачать их с <a href="https://nodejs.org/">nodejs.org</a>.
+Проверьте установку Node.js:</p>
+<pre><code class="language-bash">node --version
+npm --version
+</code></pre>
+<p>Для этого руководства вам понадобится Node.js версии 20 или выше.</p>
+<p>Теперь давайте создадим и настроим наш проект:</p>
+<pre><code class="language-bash"># Create a new directory for our project
+mkdir weather
+cd weather
+
+# Initialize a new npm project
+npm init -y
+
+# Install dependencies
+npm install @modelcontextprotocol/server zod
+npm install -D @types/node typescript
+
+# Create our files
+mkdir src
+touch src/index.ts
+</code></pre>
+<pre><code class="language-powershell"># Create a new directory for our project
+md weather
+cd weather
+
+# Initialize a new npm project
+npm init -y
+
+# Install dependencies
+npm install @modelcontextprotocol/server zod
+npm install -D @types/node typescript
+
+# Create our files
+md src
+new-item src\index.ts
+</code></pre>
+<p>Обновите package.json, добавив тип: «модуль» и скрипт сборки:</p>
+<pre><code class="language-json">{
+  &quot;type&quot;: &quot;module&quot;,
+  &quot;bin&quot;: {
+    &quot;weather&quot;: &quot;./build/index.js&quot;
+  },
+  &quot;scripts&quot;: {
+    &quot;build&quot;: &quot;tsc &amp;&amp; node -e \&quot;require('fs').chmodSync('build/index.js', '755')\&quot;&quot;
+  },
+  &quot;files&quot;: [&quot;build&quot;]
+}
+</code></pre>
+<p>Создайте <code>tsconfig.json</code> в корне вашего проекта:</p>
+<pre><code class="language-json">{
+  &quot;compilerOptions&quot;: {
+    &quot;target&quot;: &quot;ES2022&quot;,
+    &quot;module&quot;: &quot;Node16&quot;,
+    &quot;moduleResolution&quot;: &quot;Node16&quot;,
+    &quot;types&quot;: [&quot;node&quot;],
+    &quot;outDir&quot;: &quot;./build&quot;,
+    &quot;rootDir&quot;: &quot;./src&quot;,
+    &quot;strict&quot;: true,
+    &quot;esModuleInterop&quot;: true,
+    &quot;skipLibCheck&quot;: true,
+    &quot;forceConsistentCasingInFileNames&quot;: true
+  },
+  &quot;include&quot;: [&quot;src/**/*&quot;],
+  &quot;exclude&quot;: [&quot;node_modules&quot;]
+}
+</code></pre>
+<p>Теперь давайте углубимся в создание вашего сервера.</p>
+<h2 id="building-your-server-2">Создание вашего сервера</h2>
+<h3 id="importing-packages-and-setting-up-constants">Импорт пакетов и настройка констант</h3>
+<p>Добавьте это в начало вашего <code>src/index.ts</code>:</p>
+<pre><code class="language-typescript">import { McpServer } from &quot;@modelcontextprotocol/server&quot;;
+import { serveStdio } from &quot;@modelcontextprotocol/server/stdio&quot;;
+import { z } from &quot;zod&quot;;
+
+const NWS_API_BASE = &quot;https://api.weather.gov&quot;;
+const USER_AGENT = &quot;weather-app/1.0&quot;;
+</code></pre>
+<h3 id="helper-functions-2">Вспомогательные функции</h3>
+<p>Далее давайте добавим наши вспомогательные функции для запроса и форматирования данных из API Национальной метеорологической службы:</p>
+<pre><code class="language-typescript">// Helper function for making NWS API requests
+async function makeNWSRequest&lt;T&gt;(url: string): Promise&lt;T | null&gt; {
+  const headers = {
+    &quot;User-Agent&quot;: USER_AGENT,
+    Accept: &quot;application/geo+json&quot;,
+  };
+
+  try {
+    const response = await fetch(url, { headers });
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return (await response.json()) as T;
+  } catch (error) {
+    console.error(&quot;Error making NWS request:&quot;, error);
+    return null;
+  }
+}
+
+interface AlertFeature {
+  properties: {
+    event?: string;
+    areaDesc?: string;
+    severity?: string;
+    status?: string;
+    headline?: string;
+  };
+}
+
+// Format alert data
+function formatAlert(feature: AlertFeature): string {
+  const props = feature.properties;
+  return [
+    `Event: ${props.event || &quot;Unknown&quot;}`,
+    `Area: ${props.areaDesc || &quot;Unknown&quot;}`,
+    `Severity: ${props.severity || &quot;Unknown&quot;}`,
+    `Status: ${props.status || &quot;Unknown&quot;}`,
+    `Headline: ${props.headline || &quot;No headline&quot;}`,
+    &quot;---&quot;,
+  ].join(&quot;\n&quot;);
+}
+
+interface ForecastPeriod {
+  name?: string;
+  temperature?: number;
+  temperatureUnit?: string;
+  windSpeed?: string;
+  windDirection?: string;
+  shortForecast?: string;
+}
+
+interface AlertsResponse {
+  features: AlertFeature[];
+}
+
+interface PointsResponse {
+  properties: {
+    forecast?: string;
+  };
+}
+
+interface ForecastResponse {
+  properties: {
+    periods: ForecastPeriod[];
+  };
+}
+</code></pre>
+<h3 id="implementing-tool-execution-2">Реализация выполнения инструмента</h3>
+<p>Обработчик выполнения инструмента отвечает за фактическое выполнение логики каждого инструмента. Давайте добавим его в функцию <code>createServer()</code>, которая создает экземпляр сервера и регистрирует на нем оба инструмента:</p>
+<pre><code class="language-typescript">// Build a server instance and register its tools. serveStdio calls this
+// whenever it needs an instance, so every call must return a fresh one.
+function createServer() {
+  const server = new McpServer({
+    name: &quot;weather&quot;,
+    version: &quot;1.0.0&quot;,
+  });
+
+  server.registerTool(
+    &quot;get_alerts&quot;,
+    {
+      description: &quot;Get weather alerts for a state&quot;,
+      inputSchema: z.object({
+        state: z
+          .string()
+          .length(2)
+          .describe(&quot;Two-letter state code (e.g. CA, NY)&quot;),
+      }),
+    },
+    async ({ state }) =&gt; {
+      const stateCode = state.toUpperCase();
+      const alertsUrl = `${NWS_API_BASE}/alerts/active?area=${stateCode}`;
+      const alertsData = await makeNWSRequest&lt;AlertsResponse&gt;(alertsUrl);
+
+      if (!alertsData) {
+        return {
+          content: [
+            {
+              type: &quot;text&quot;,
+              text: &quot;Failed to retrieve alerts data&quot;,
+            },
+          ],
+          isError: true,
+        };
+      }
+
+      const features = alertsData.features || [];
+      if (!features.length) {
+        return {
+          content: [
+            {
+              type: &quot;text&quot;,
+              text: `No active alerts for ${stateCode}`,
+            },
+          ],
+        };
+      }
+
+      const formattedAlerts = features.map(formatAlert);
+      const alertsText = `Active alerts for ${stateCode}:\n\n${formattedAlerts.join(&quot;\n&quot;)}`;
+
+      return {
+        content: [
+          {
+            type: &quot;text&quot;,
+            text: alertsText,
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    &quot;get_forecast&quot;,
+    {
+      description: &quot;Get weather forecast for a location&quot;,
+      inputSchema: z.object({
+        latitude: z
+          .number()
+          .min(-90)
+          .max(90)
+          .describe(&quot;Latitude of the location&quot;),
+        longitude: z
+          .number()
+          .min(-180)
+          .max(180)
+          .describe(&quot;Longitude of the location&quot;),
+      }),
+    },
+    async ({ latitude, longitude }) =&gt; {
+      // Get grid point data
+      const pointsUrl = `${NWS_API_BASE}/points/${latitude.toFixed(4)},${longitude.toFixed(4)}`;
+      const pointsData = await makeNWSRequest&lt;PointsResponse&gt;(pointsUrl);
+
+      if (!pointsData) {
+        return {
+          content: [
+            {
+              type: &quot;text&quot;,
+              text: `Failed to retrieve grid point data for coordinates: ${latitude}, ${longitude}. This location may not be supported by the NWS API (only US locations are supported).`,
+            },
+          ],
+          isError: true,
+        };
+      }
+
+      const forecastUrl = pointsData.properties?.forecast;
+      if (!forecastUrl) {
+        return {
+          content: [
+            {
+              type: &quot;text&quot;,
+              text: &quot;Failed to get forecast URL from grid point data&quot;,
+            },
+          ],
+          isError: true,
+        };
+      }
+
+      // Get forecast data
+      const forecastData = await makeNWSRequest&lt;ForecastResponse&gt;(forecastUrl);
+      if (!forecastData) {
+        return {
+          content: [
+            {
+              type: &quot;text&quot;,
+              text: &quot;Failed to retrieve forecast data&quot;,
+            },
+          ],
+          isError: true,
+        };
+      }
+
+      const periods = forecastData.properties?.periods || [];
+      if (periods.length === 0) {
+        return {
+          content: [
+            {
+              type: &quot;text&quot;,
+              text: &quot;No forecast periods available&quot;,
+            },
+          ],
+          isError: true,
+        };
+      }
+
+      // Format forecast periods
+      const formattedForecast = periods.map((period: ForecastPeriod) =&gt;
+        [
+          `${period.name || &quot;Unknown&quot;}:`,
+          `Temperature: ${period.temperature ?? &quot;Unknown&quot;}°${period.temperatureUnit || &quot;F&quot;}`,
+          `Wind: ${period.windSpeed || &quot;Unknown&quot;} ${period.windDirection || &quot;&quot;}`,
+          `${period.shortForecast || &quot;No forecast available&quot;}`,
+          &quot;---&quot;,
+        ].join(&quot;\n&quot;),
+      );
+
+      const forecastText = `Forecast for ${latitude}, ${longitude}:\n\n${formattedForecast.join(&quot;\n&quot;)}`;
+
+      return {
+        content: [
+          {
+            type: &quot;text&quot;,
+            text: forecastText,
+          },
+        ],
+      };
+    },
+  );
+
+  return server;
+}
+</code></pre>
+<h3 id="running-the-server-2">Запуск сервера</h3>
+<p>Наконец, обслуживаем сервер через stdio:</p>
+<pre><code class="language-typescript">serveStdio(createServer, {
+  onerror: (error) =&gt; console.error(&quot;Weather MCP Server error:&quot;, error),
+});
+console.error(&quot;Weather MCP Server running on stdio&quot;);
+</code></pre>
+<p><code>serveStdio</code> согласовывает версию протокола с каждым клиентом, поэтому один и тот же сервер отвечает как клиентам 2026-07-28, так и клиентам, которые все еще открываются с помощью рукопожатия <code>initialize</code> эпохи 2025 года. Он вызывает <code>createServer()</code> всякий раз, когда ему нужен экземпляр, в том числе один раз для проверки <code>server/discover</code>, которая отбрасывается, если клиент возвращается к <code>initialize</code>, поэтому фабрика возвращает новый <code>McpServer</code> при каждом вызове. Подключение сервера вручную с помощью <code>server.connect(new StdioServerTransport())</code> по-прежнему компилируется, но сервер, запущенный таким образом, обслуживает только клиентов эпохи 2025 года.</p>
+<p>Обязательно запустите <code>npm run build</code>, чтобы собрать свой сервер! Это очень важный шаг для подключения вашего сервера.</p>
+<p>Чтобы проверить, что сервер отвечает клиентам 2026-07-28, перечислите его инструменты с помощью <a href="https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector/cli.md">Inspector CLI</a> в <code>modern</code> <a href="https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector/protocol-eras.md">эра протокола</a>:</p>
+<pre><code class="language-bash">npx @modelcontextprotocol/inspector --cli node build/index.js --protocol-era modern --method tools/list
+</code></pre>
+<p>Инспектор по умолчанию использует эпоху <code>legacy</code>, которая выполняет только рукопожатие эпохи 2025 года, поэтому запустите ту же команду еще раз с помощью <code>--protocol-era legacy</code>. Оба запуска имеют список <code>get_alerts</code> и <code>get_forecast</code>.</p>
+<p>Давайте теперь проверим ваш сервер на существующем хосте MCP, Claude Desktop.</p>
+<h2 id="testing-your-server-with-claude-for-desktop-2">Тестирование вашего сервера с помощью Claude Desktop</h2>
+<p>Сначала убедитесь, что у вас установлен Claude Desktop. <a href="https://claude.ai/download">Вы можете установить последнюю версию здесь.</a> Если у вас уже есть Claude для рабочего стола, <strong>убедитесь, что она обновлена до последней версии.</strong></p>
+<p>Нам нужно настроить Claude для рабочего стола для любого сервера MCP, который вы хотите использовать. Для этого откройте конфигурацию приложения Claude для настольного компьютера по адресу <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> в текстовом редакторе. Обязательно создайте файл, если он не существует.</p>
+<p>Например, если у вас установлен <a href="https://code.visualstudio.com/">VS Code</a>:</p>
+<pre><code class="language-bash">code ~/.config/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-bash">code ~/Library/Application\ Support/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-powershell">code $env:AppData\Claude\claude_desktop_config.json
+</code></pre>
+<p>Затем вы добавите свои серверы в ключ <code>mcpServers</code>. Элементы пользовательского интерфейса MCP будут отображаться в Claude Desktop только в том случае, если хотя бы один сервер настроен правильно.</p>
+<p>В этом случае мы добавим наш единственный сервер погоды следующим образом:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;weather&quot;: {
+      &quot;command&quot;: &quot;node&quot;,
+      &quot;args&quot;: [&quot;/ABSOLUTE/PATH/TO/PARENT/FOLDER/weather/build/index.js&quot;]
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;weather&quot;: {
+      &quot;command&quot;: &quot;node&quot;,
+      &quot;args&quot;: [&quot;C:\\PATH\\TO\\PARENT\\FOLDER\\weather\\build\\index.js&quot;]
+    }
+  }
+}
+</code></pre>
+<p>Это сообщает Claude для рабочего стола:</p>
+<ol>
+<li>Есть сервер MCP с именем «погода».</li>
+<li>Запустите его, запустив <code>node /ABSOLUTE/PATH/TO/PARENT/FOLDER/weather/build/index.js</code>.</li>
+</ol>
+<p>Сохраните файл и перезапустите <strong>Claude для Desktop</strong>.</p>
+</section><section class="language" id="lang-java" data-panel="java"><h2 class="language-title">Java</h2><blockquote>
+<p><strong>Примечание</strong></p>
+<p>Этот сервер использует протокол MCP версии 2025-11-25, поддерживаемый последней стабильной версией Java SDK. Клиенты, которые также поддерживают эту версию, могут подключиться к ней, но клиенты, поддерживающие только 28 июля 2026 г., не могут. См. раздел <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning.md#backward-compatibility-with-initialization-based-versions">обратная совместимость</a>.</p>
+</blockquote>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Это демонстрационная версия быстрого запуска, основанная на автоматической настройке Spring AI MCP и средствах запуска загрузки.
+Чтобы узнать, как создавать синхронизированные и асинхронные серверы MCP вручную, обратитесь к документации <a href="https://java.sdk.modelcontextprotocol.io/">Java SDK Server</a>.</p>
+</blockquote>
+<p>Давайте начнем с создания нашего сервера погоды!
+<a href="https://github.com/spring-projects/spring-ai-examples/tree/main/model-context-protocol/weather/starter-stdio-server">Вы можете найти полный код того, что мы будем создавать здесь.</a></p>
+<p>Для получения дополнительной информации см. справочную документацию <a href="https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html">MCP Server Boot Starter</a>.
+Для ручной реализации сервера MCP обратитесь к <a href="https://java.sdk.modelcontextprotocol.io/">документации по Java SDK сервера MCP</a>.</p>
+<h3 id="logging-in-mcp-servers-3">Логирование на серверах MCP</h3>
+<p>При реализации серверов MCP будьте осторожны с ведением журналов:</p>
+<p><strong>Для серверов с транспортом stdio:</strong> Никогда не используйте <code>System.out.println()</code> или <code>System.out.print()</code>, поскольку они записывают данные в стандартный вывод (stdout). Запись в стандартный вывод приведет к повреждению сообщений JSON-RPC и поломке вашего сервера.</p>
+<p><strong>Для серверов на базе HTTP:</strong> Логи можно писать в стандартный вывод, поскольку он не используется для передачи HTTP-ответов.</p>
+<h3 id="best-practices-3">Лучшие практики</h3>
+<ul>
+<li>Используйте библиотеку журналирования, которая записывает данные в stderr или файлы.</li>
+<li>Убедитесь, что никакая настроенная библиотека журналирования не будет записывать данные на стандартный вывод.</li>
+</ul>
+<h3 id="system-requirements-3">Системные требования</h3>
+<ul>
+<li>Установлена Java 17 или более поздняя версия.</li>
+<li><a href="https://docs.spring.io/spring-boot/installing.html">Spring Boot 4.1.x</a> или выше</li>
+</ul>
+<h3 id="set-up-your-environment-3">Настройка среды</h3>
+<p>Используйте <a href="https://start.spring.io/">Spring Initializer</a> для загрузки проекта.</p>
+<p>Вам нужно будет добавить следующие зависимости:</p>
+<pre><code class="language-xml">&lt;dependencies&gt;
+      &lt;dependency&gt;
+          &lt;groupId&gt;org.springframework.ai&lt;/groupId&gt;
+          &lt;artifactId&gt;spring-ai-starter-mcp-server&lt;/artifactId&gt;
+      &lt;/dependency&gt;
+
+      &lt;dependency&gt;
+          &lt;groupId&gt;org.springframework&lt;/groupId&gt;
+          &lt;artifactId&gt;spring-web&lt;/artifactId&gt;
+      &lt;/dependency&gt;
+&lt;/dependencies&gt;
+</code></pre>
+<pre><code class="language-groovy">dependencies {
+  implementation &quot;org.springframework.ai:spring-ai-starter-mcp-server&quot;
+  implementation &quot;org.springframework:spring-web&quot;
+}
+</code></pre>
+<p>Затем настройте свое приложение, задав свойства приложения:</p>
+<pre><code class="language-bash">spring.main.bannerMode=off
+logging.pattern.console=
+</code></pre>
+<pre><code class="language-yaml">logging:
+  pattern:
+    console:
+spring:
+  main:
+    banner-mode: off
+</code></pre>
+<p>В <a href="https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html#_configuration_properties">Свойства конфигурации сервера</a> документированы все доступные свойства.</p>
+<p>Теперь давайте углубимся в создание вашего сервера.</p>
+<h2 id="building-your-server-3">Создание вашего сервера</h2>
+<h3 id="weather-service">Метеослужба</h3>
+<p>Давайте реализуем <a href="https://github.com/spring-projects/spring-ai-examples/blob/main/model-context-protocol/weather/starter-stdio-server/src/main/java/org/springframework/ai/mcp/sample/server/WeatherService.java">WeatherService.java</a>, который использует клиент REST для запроса данных из API Национальной метеорологической службы:</p>
+<pre><code class="language-java">@Service
+public class WeatherService {
+
+	private final RestClient restClient;
+
+	public WeatherService() {
+		this.restClient = RestClient.builder()
+			.baseUrl(&quot;https://api.weather.gov&quot;)
+			.defaultHeader(&quot;Accept&quot;, &quot;application/geo+json&quot;)
+			.defaultHeader(&quot;User-Agent&quot;, &quot;WeatherApiClient/1.0 (your@email.com)&quot;)
+			.build();
+	}
+
+  @Tool(description = &quot;Get weather forecast for a specific latitude/longitude&quot;)
+  public String getWeatherForecastByLocation(
+      double latitude,   // Latitude coordinate
+      double longitude   // Longitude coordinate
+  ) {
+      // Returns detailed forecast including:
+      // - Temperature and unit
+      // - Wind speed and direction
+      // - Detailed forecast description
+  }
+
+  @Tool(description = &quot;Get weather alerts for a US state&quot;)
+  public String getAlerts(
+      @ToolParam(description = &quot;Two-letter US state code (e.g. CA, NY)&quot;) String state
+  ) {
+      // Returns active alerts including:
+      // - Event type
+      // - Affected area
+      // - Severity
+      // - Description
+      // - Safety instructions
+  }
+
+  // ......
+}
+</code></pre>
+<p>Аннотация <code>@Service</code> автоматически зарегистрирует службу в контексте вашего приложения.
+Аннотация Spring AI <code>@Tool</code> упрощает создание и поддержку инструментов MCP.</p>
+<p>В ходе автоматической настройки эти инструменты автоматически зарегистрируются на сервере MCP.</p>
+<h3 id="create-your-boot-application">Создайте загрузочное приложение</h3>
+<pre><code class="language-java">@SpringBootApplication
+public class McpServerApplication {
+
+	public static void main(String[] args) {
+		SpringApplication.run(McpServerApplication.class, args);
+	}
+
+	@Bean
+	public ToolCallbackProvider weatherTools(WeatherService weatherService) {
+		return  MethodToolCallbackProvider.builder().toolObjects(weatherService).build();
+	}
+}
+</code></pre>
+<p>Использует утилиты <code>MethodToolCallbackProvider</code> для преобразования методов <code>@Tool</code> в действенные обратные вызовы, используемые сервером MCP.</p>
+<h3 id="running-the-server-3">Запуск сервера</h3>
+<p>Наконец, давайте соберем сервер:</p>
+<pre><code class="language-bash">./mvnw clean install
+</code></pre>
+<p>В результате будет создан файл <code>mcp-weather-stdio-server-0.0.1-SNAPSHOT.jar</code> в папке <code>target</code>.</p>
+<p>Давайте теперь проверим ваш сервер на существующем хосте MCP, Claude Desktop.</p>
+<h2 id="testing-your-server-with-claude-for-desktop-3">Тестирование вашего сервера с помощью Claude Desktop</h2>
+<p>Прежде всего убедитесь, что у вас установлен Claude Desktop.
+<a href="https://claude.ai/download">Вы можете установить последнюю версию здесь.</a> Если у вас уже есть Claude для рабочего стола, <strong>убедитесь, что она обновлена до последней версии.</strong></p>
+<p>Нам нужно настроить Claude для рабочего стола для любого сервера MCP, который вы хотите использовать.
+Для этого откройте конфигурацию приложения Claude Desktop по адресу <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> в текстовом редакторе.
+Обязательно создайте файл, если он не существует.</p>
+<p>Например, если у вас установлен <a href="https://code.visualstudio.com/">VS Code</a>:</p>
+<pre><code class="language-bash">code ~/.config/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-bash">code ~/Library/Application\ Support/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-powershell">code $env:AppData\Claude\claude_desktop_config.json
+</code></pre>
+<p>Затем вы добавите свои серверы в ключ <code>mcpServers</code>.
+Элементы пользовательского интерфейса MCP будут отображаться в Claude Desktop только в том случае, если хотя бы один сервер настроен правильно.</p>
+<p>В этом случае мы добавим наш единственный сервер погоды следующим образом:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;spring-ai-mcp-weather&quot;: {
+      &quot;command&quot;: &quot;java&quot;,
+      &quot;args&quot;: [
+        &quot;-Dspring.ai.mcp.server.stdio=true&quot;,
+        &quot;-jar&quot;,
+        &quot;/ABSOLUTE/PATH/TO/PARENT/FOLDER/mcp-weather-stdio-server-0.0.1-SNAPSHOT.jar&quot;
+      ]
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;spring-ai-mcp-weather&quot;: {
+      &quot;command&quot;: &quot;java&quot;,
+      &quot;args&quot;: [
+        &quot;-Dspring.ai.mcp.server.stdio=true&quot;,
+        &quot;-jar&quot;,
+        &quot;C:\\ABSOLUTE\\PATH\\TO\\PARENT\\FOLDER\\mcp-weather-stdio-server-0.0.1-SNAPSHOT.jar&quot;
+      ]
+    }
+  }
+}
+</code></pre>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Убедитесь, что вы указали абсолютный путь к вашему серверу.</p>
+</blockquote>
+<p>Это сообщает Claude для рабочего стола:</p>
+<ol>
+<li>Есть MCP-сервер под названием «spring-ai-mcp-weather».</li>
+<li>Чтобы запустить его, запустив <code>java -Dspring.ai.mcp.server.stdio=true -jar /ABSOLUTE/PATH/TO/PARENT/FOLDER/mcp-weather-stdio-server-0.0.1-SNAPSHOT.jar</code></li>
+</ol>
+<p>Сохраните файл и перезапустите <strong>Claude для Desktop</strong>.</p>
+<h2 id="testing-your-server-with-java-client">Тестирование вашего сервера с помощью Java-клиента</h2>
+<h3 id="create-an-mcp-client-manually">Создайте клиент MCP вручную.</h3>
+<p>Используйте <code>McpClient</code> для подключения к серверу:</p>
+<pre><code class="language-java">var stdioParams = ServerParameters.builder(&quot;java&quot;)
+  .args(&quot;-Dspring.ai.mcp.server.stdio=true&quot;, &quot;-jar&quot;, &quot;/ABSOLUTE/PATH/TO/PARENT/FOLDER/mcp-weather-stdio-server-0.0.1-SNAPSHOT.jar&quot;)
+  .build();
+
+var stdioTransport = new StdioClientTransport(stdioParams, McpJsonDefaults.getMapper());
+
+var mcpClient = McpClient.sync(stdioTransport).build();
+
+mcpClient.initialize();
+
+ListToolsResult toolsList = mcpClient.listTools();
+
+CallToolResult weather = mcpClient.callTool(
+  new CallToolRequest(&quot;getWeatherForecastByLocation&quot;,
+      Map.of(&quot;latitude&quot;, 47.6062, &quot;longitude&quot;, -122.3321)));
+
+CallToolResult alert = mcpClient.callTool(
+  new CallToolRequest(&quot;getAlerts&quot;, Map.of(&quot;state&quot;, &quot;NY&quot;)));
+
+mcpClient.closeGracefully();
+</code></pre>
+<h3 id="use-mcp-client-boot-starter">Использовать программу запуска клиента MCP</h3>
+<p>Создайте новое приложение для запуска загрузки, используя зависимость <code>spring-ai-starter-mcp-client</code>:</p>
+<pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.ai&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-ai-starter-mcp-client&lt;/artifactId&gt;
+&lt;/dependency&gt;
+</code></pre>
+<p>и установите свойство <code>spring.ai.mcp.client.stdio.servers-configuration</code>, чтобы оно указывало на ваш <code>claude_desktop_config.json</code>.
+Вы можете повторно использовать существующую конфигурацию Anthropic Desktop:</p>
+<pre><code class="language-properties">spring.ai.mcp.client.stdio.servers-configuration=file:PATH/TO/claude_desktop_config.json
+</code></pre>
+<p>При запуске клиентского приложения функция автоматической настройки автоматически создаст клиентов MCP из файла claude_desktop_config.json.</p>
+<p>Для получения дополнительной информации см. справочную документацию <a href="https://docs.spring.io/spring-ai/reference/api/mcp/mcp-client-boot-starter-docs.html">Стартеры загрузки клиента MCP</a>.</p>
+<h2 id="more-java-mcp-server-examples">Дополнительные примеры Java MCP-сервера</h2>
+<p><a href="https://github.com/spring-projects/spring-ai-examples/tree/main/model-context-protocol/weather/starter-webflux-server">starter-webflux-server</a> демонстрирует, как создать MCP-сервер на основе HTTP с помощью WebFlux starter.
+Установите свойство <code>spring.ai.mcp.server.protocol=STREAMABLE</code> для обслуживания через потоковый HTTP.
+В нем показано, как определить и зарегистрировать инструменты, ресурсы и подсказки MCP, используя возможности автоматической настройки Spring Boot.</p>
+</section><section class="language" id="lang-kotlin" data-panel="kotlin"><h2 class="language-title">Kotlin</h2><blockquote>
+<p><strong>Примечание</strong></p>
+<p>Этот сервер использует протокол MCP версии 2025-11-25, поддерживаемый последней стабильной версией Kotlin SDK. Клиенты, которые также поддерживают эту версию, могут подключиться к ней, но клиенты, поддерживающие только 28 июля 2026 г., не могут. См. раздел <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning.md#backward-compatibility-with-initialization-based-versions">обратная совместимость</a>.</p>
+</blockquote>
+<p>Давайте начнем с создания нашего сервера погоды! <a href="https://github.com/modelcontextprotocol/kotlin-sdk/tree/main/samples/weather-stdio-server">Вы можете найти полный код того, что мы будем создавать, здесь.</a></p>
+<h3 id="prerequisite-knowledge-3">Что нужно знать</h3>
+<p>В этом кратком руководстве предполагается, что вы знакомы с:</p>
+<ul>
+<li>Котлин</li>
+<li>LLM, такие как Claude</li>
+</ul>
+<h3 id="logging-in-mcp-servers-4">Логирование на серверах MCP</h3>
+<p>При реализации серверов MCP будьте осторожны с ведением журналов:</p>
+<p><strong>Для серверов с транспортом stdio:</strong> Никогда не используйте <code>println()</code>, поскольку по умолчанию он записывает в стандартный вывод (stdout). Запись в стандартный вывод приведет к повреждению сообщений JSON-RPC и поломке вашего сервера.</p>
+<p><strong>Для серверов на основе HTTP:</strong> Логи можно писать в стандартный вывод, поскольку он не используется для передачи HTTP-ответов.</p>
+<h3 id="best-practices-4">Лучшие практики</h3>
+<ul>
+<li>Используйте библиотеку журналирования, которая записывает в stderr или файлы.</li>
+</ul>
+<h3 id="system-requirements-4">Системные требования</h3>
+<ul>
+<li>JDK 17 или более поздней версии.</li>
+</ul>
+<h3 id="set-up-your-environment-4">Настройка среды</h3>
+<p>Сначала давайте установим <code>java</code> и <code>gradle</code>, если вы еще этого не сделали.
+Вы можете скачать <code>java</code> с <a href="https://www.oracle.com/java/technologies/downloads/">официального сайта Oracle JDK</a>.
+Проверьте установку <code>java</code>:</p>
+<pre><code class="language-bash">java --version
+</code></pre>
+<p>Теперь давайте создадим и настроим ваш проект:</p>
+<pre><code class="language-bash"># Create a new directory for our project
+mkdir weather
+cd weather
+
+# Initialize a new kotlin project
+gradle init
+</code></pre>
+<pre><code class="language-powershell"># Create a new directory for our project
+md weather
+cd weather
+
+# Initialize a new kotlin project
+gradle init
+</code></pre>
+<p>После запуска <code>gradle init</code> выберите <strong>Application</strong> в качестве типа проекта и <strong>Kotlin</strong> в качестве языка программирования.</p>
+<p>Альтернативно вы можете создать приложение Kotlin с помощью <a href="https://kotlinlang.org/docs/jvm-get-started.html">мастера проектов IntelliJ IDEA</a>.</p>
+<p>После создания проекта замените содержимое вашего <code>build.gradle.kts</code> на:</p>
+<pre><code class="language-kotlin">// Check latest versions at https://github.com/modelcontextprotocol/kotlin-sdk/releases
+val mcpVersion = &quot;0.16.0&quot;
+val ktorVersion = &quot;3.2.3&quot;
+val slf4jVersion = &quot;2.0.17&quot;
+
+plugins {
+    kotlin(&quot;jvm&quot;) version &quot;2.3.20&quot;
+    kotlin(&quot;plugin.serialization&quot;) version &quot;2.3.20&quot;
+    id(&quot;com.gradleup.shadow&quot;) version &quot;8.3.9&quot;
+    application
+}
+
+repositories {
+    mavenCentral()
+}
+
+application {
+    mainClass.set(&quot;MainKt&quot;)
+}
+
+dependencies {
+    implementation(&quot;io.modelcontextprotocol:kotlin-sdk:$mcpVersion&quot;)
+    implementation(&quot;io.ktor:ktor-client-content-negotiation:$ktorVersion&quot;)
+    implementation(&quot;io.ktor:ktor-serialization-kotlinx-json:$ktorVersion&quot;)
+    implementation(&quot;io.ktor:ktor-client-cio:$ktorVersion&quot;)
+    implementation(&quot;org.slf4j:slf4j-simple:$slf4jVersion&quot;)
+}
+</code></pre>
+<p>Убедитесь, что все настроено правильно:</p>
+<pre><code class="language-bash">./gradlew build
+</code></pre>
+<p>Теперь давайте углубимся в создание вашего сервера.</p>
+<h2 id="building-your-server-4">Создание вашего сервера</h2>
+<h3 id="setting-up-the-instance">Настройка экземпляра</h3>
+<p>Добавьте функцию инициализации сервера:</p>
+<pre><code class="language-kotlin">fun runMcpServer() {
+    val server = Server(
+        Implementation(
+            name = &quot;weather&quot;,
+            version = &quot;1.0.0&quot;,
+        ),
+        ServerOptions(
+            capabilities = ServerCapabilities(tools = ServerCapabilities.Tools(listChanged = true)),
+        ),
+    )
+
+    // register tools on server here
+
+    val transport = StdioServerTransport(
+        System.`in`.asInput(),
+        System.out.asSink().buffered(),
+    )
+
+    runBlocking {
+        val session = server.createSession(transport)
+        val done = Job()
+        session.onClose {
+            done.complete()
+        }
+        done.join()
+    }
+}
+</code></pre>
+<h3 id="weather-api-helper-functions">Вспомогательные функции Weather API</h3>
+<p>Далее давайте добавим функции и классы данных для запроса и преобразования ответов из API Национальной метеорологической службы:</p>
+<pre><code class="language-kotlin">val httpClient = HttpClient(CIO) {
+    defaultRequest {
+        url(&quot;https://api.weather.gov&quot;)
+        headers {
+            append(&quot;Accept&quot;, &quot;application/geo+json&quot;)
+            append(&quot;User-Agent&quot;, &quot;WeatherApiClient/1.0&quot;)
+        }
+        contentType(ContentType.Application.Json)
+    }
+    install(ContentNegotiation) {
+        json(Json { ignoreUnknownKeys = true })
+    }
+}
+
+// Extension function to fetch weather alerts for a given state
+suspend fun HttpClient.getAlerts(state: String): List&lt;String&gt; {
+    val alerts = this.get(&quot;/alerts/active/area/${state.uppercase()}&quot;).body&lt;AlertsResponse&gt;()
+    return alerts.features.map { feature -&gt;
+        &quot;&quot;&quot;
+            Event: ${feature.properties.event}
+            Area: ${feature.properties.areaDesc}
+            Severity: ${feature.properties.severity}
+            Status: ${feature.properties.status}
+            Headline: ${feature.properties.headline}
+        &quot;&quot;&quot;.trimIndent()
+    }
+}
+
+// Extension function to fetch forecast information for given latitude and longitude
+suspend fun HttpClient.getForecast(latitude: Double, longitude: Double): List&lt;String&gt; {
+    val points = this.get(&quot;/points/$latitude,$longitude&quot;).body&lt;PointsResponse&gt;()
+    val forecastUrl = points.properties.forecast ?: error(&quot;No forecast URL available&quot;)
+    val forecast = this.get(forecastUrl).body&lt;ForecastResponse&gt;()
+    return forecast.properties.periods.map { period -&gt;
+        &quot;&quot;&quot;
+            ${period.name}:
+            Temperature: ${period.temperature}°${period.temperatureUnit}
+            Wind: ${period.windSpeed} ${period.windDirection}
+            ${period.shortForecast}
+        &quot;&quot;&quot;.trimIndent()
+    }
+}
+
+@Serializable
+data class PointsResponse(val properties: PointsProperties)
+
+@Serializable
+data class PointsProperties(val forecast: String? = null)
+
+@Serializable
+data class ForecastResponse(val properties: ForecastProperties)
+
+@Serializable
+data class ForecastProperties(val periods: List&lt;ForecastPeriod&gt; = emptyList())
+
+@Serializable
+data class ForecastPeriod(
+    val name: String? = null,
+    val temperature: Int? = null,
+    val temperatureUnit: String? = null,
+    val windSpeed: String? = null,
+    val windDirection: String? = null,
+    val shortForecast: String? = null,
+)
+
+@Serializable
+data class AlertsResponse(val features: List&lt;AlertFeature&gt; = emptyList())
+
+@Serializable
+data class AlertFeature(val properties: AlertProperties)
+
+@Serializable
+data class AlertProperties(
+    val event: String? = null,
+    val areaDesc: String? = null,
+    val severity: String? = null,
+    val status: String? = null,
+    val headline: String? = null,
+)
+</code></pre>
+<h3 id="implementing-tool-execution-3">Реализация выполнения инструмента</h3>
+<p>Обработчик выполнения инструмента отвечает за фактическое выполнение логики каждого инструмента. Давайте добавим это:</p>
+<pre><code class="language-kotlin">// Register weather tools
+
+server.addTool(
+    name = &quot;get_alerts&quot;,
+    description = &quot;Get weather alerts for a US state. Input is a two-letter US state code (e.g. CA, NY)&quot;,
+    inputSchema = ToolSchema(
+        properties = buildJsonObject {
+            putJsonObject(&quot;state&quot;) {
+                put(&quot;type&quot;, &quot;string&quot;)
+                put(&quot;description&quot;, &quot;Two-letter US state code (e.g. CA, NY)&quot;)
+            }
+        },
+        required = listOf(&quot;state&quot;),
+    ),
+) { request -&gt;
+    val state = request.arguments?.get(&quot;state&quot;)?.jsonPrimitive?.content
+        ?: return@addTool CallToolResult(
+            content = listOf(TextContent(&quot;The 'state' parameter is required.&quot;)),
+            isError = true,
+        )
+
+    val alerts = httpClient.getAlerts(state)
+    CallToolResult(content = alerts.map { TextContent(it) })
+}
+
+server.addTool(
+    name = &quot;get_forecast&quot;,
+    description = &quot;Get weather forecast for a location. Note: only US locations are supported by the NWS API.&quot;,
+    inputSchema = ToolSchema(
+        properties = buildJsonObject {
+            putJsonObject(&quot;latitude&quot;) {
+                put(&quot;type&quot;, &quot;number&quot;)
+                put(&quot;description&quot;, &quot;Latitude of the location&quot;)
+            }
+            putJsonObject(&quot;longitude&quot;) {
+                put(&quot;type&quot;, &quot;number&quot;)
+                put(&quot;description&quot;, &quot;Longitude of the location&quot;)
+            }
+        },
+        required = listOf(&quot;latitude&quot;, &quot;longitude&quot;),
+    ),
+) { request -&gt;
+    val latitude = request.arguments?.get(&quot;latitude&quot;)?.jsonPrimitive?.doubleOrNull
+    val longitude = request.arguments?.get(&quot;longitude&quot;)?.jsonPrimitive?.doubleOrNull
+    if (latitude == null || longitude == null) {
+        return@addTool CallToolResult(
+            content = listOf(TextContent(&quot;The 'latitude' and 'longitude' parameters are required.&quot;)),
+            isError = true,
+        )
+    }
+
+    val forecast = httpClient.getForecast(latitude, longitude)
+    CallToolResult(content = forecast.map { TextContent(it) })
+}
+</code></pre>
+<h3 id="running-the-server-4">Запуск сервера</h3>
+<p>Наконец, реализуйте основную функцию для запуска сервера:</p>
+<pre><code class="language-kotlin">fun main() = runMcpServer()
+</code></pre>
+<p>Вы можете запустить сервер непосредственно во время разработки:</p>
+<pre><code class="language-bash">./gradlew run
+</code></pre>
+<p>Для производственного использования создайте теневой JAR:</p>
+<pre><code class="language-bash">./gradlew build
+java -jar build/libs/weather-all.jar
+</code></pre>
+<p>Давайте теперь проверим ваш сервер на существующем хосте MCP, Claude Desktop.</p>
+<h2 id="testing-your-server-with-claude-for-desktop-4">Тестирование вашего сервера с помощью Claude Desktop</h2>
+<p>Прежде всего убедитесь, что у вас установлен Claude Desktop. <a href="https://claude.ai/download">Вы можете установить последнюю версию здесь.</a> Если у вас уже есть Claude для рабочего стола, <strong>убедитесь, что она обновлена до последней версии.</strong></p>
+<p>Нам нужно настроить Claude для рабочего стола для любого сервера MCP, который вы хотите использовать.
+Для этого откройте конфигурацию приложения Claude Desktop по адресу <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> в текстовом редакторе.
+Обязательно создайте файл, если он не существует.</p>
+<p>Например, если у вас установлен <a href="https://code.visualstudio.com/">VS Code</a>:</p>
+<pre><code class="language-bash">code ~/.config/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-bash">code ~/Library/Application\ Support/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-powershell">code $env:AppData\Claude\claude_desktop_config.json
+</code></pre>
+<p>Затем вы добавите свои серверы в ключ <code>mcpServers</code>.
+Элементы пользовательского интерфейса MCP будут отображаться в Claude Desktop только в том случае, если хотя бы один сервер настроен правильно.</p>
+<p>В этом случае мы добавим наш единственный сервер погоды следующим образом:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;weather&quot;: {
+      &quot;command&quot;: &quot;java&quot;,
+      &quot;args&quot;: [
+        &quot;-jar&quot;,
+        &quot;/ABSOLUTE/PATH/TO/PARENT/FOLDER/weather/build/libs/weather-all.jar&quot;
+      ]
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;weather&quot;: {
+      &quot;command&quot;: &quot;java&quot;,
+      &quot;args&quot;: [
+        &quot;-jar&quot;,
+        &quot;C:\\PATH\\TO\\PARENT\\FOLDER\\weather\\build\\libs\\weather-all.jar&quot;
+      ]
+    }
+  }
+}
+</code></pre>
+<p>Это сообщает Claude для рабочего стола:</p>
+<ol>
+<li>Есть сервер MCP с именем «погода».</li>
+<li>Запустите его, запустив <code>java -jar /ABSOLUTE/PATH/TO/PARENT/FOLDER/weather/build/libs/weather-all.jar</code>.</li>
+</ol>
+<p>Сохраните файл и перезапустите <strong>Claude для Desktop</strong>.</p>
+</section><section class="language" id="lang-csharp" data-panel="csharp"><h2 class="language-title">C#</h2><p>Давайте начнем с создания нашего сервера погоды! <a href="https://github.com/modelcontextprotocol/csharp-sdk/tree/main/samples/QuickstartWeatherServer">Вы можете найти полный код того, что мы будем создавать, здесь.</a></p>
+<h3 id="prerequisite-knowledge-4">Что нужно знать</h3>
+<p>В этом кратком руководстве предполагается, что вы знакомы с:</p>
+<ul>
+<li>С#</li>
+<li>LLM, такие как Claude</li>
+<li>.NET 10 или выше</li>
+</ul>
+<h3 id="logging-in-mcp-servers-5">Логирование на серверах MCP</h3>
+<p>При реализации серверов MCP будьте осторожны с ведением журналов:</p>
+<p><strong>Для серверов с транспортом stdio:</strong> Никогда не используйте <code>Console.WriteLine()</code> или <code>Console.Write()</code>, поскольку они записывают данные в стандартный вывод (stdout). Запись в стандартный вывод приведет к повреждению сообщений JSON-RPC и поломке вашего сервера.</p>
+<p><strong>Для серверов на базе HTTP:</strong> Логи можно писать в стандартный вывод, поскольку он не используется для передачи HTTP-ответов.</p>
+<h3 id="best-practices-5">Лучшие практики</h3>
+<ul>
+<li>Используйте библиотеку журналирования, которая записывает в stderr или файлы.</li>
+</ul>
+<h3 id="system-requirements-5">Системные требования</h3>
+<ul>
+<li>Установлен <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a> или более поздняя версия.</li>
+</ul>
+<h3 id="set-up-your-environment-5">Настройка среды</h3>
+<p>Сначала давайте установим <code>dotnet</code>, если вы еще этого не сделали. Вы можете скачать <code>dotnet</code> с <a href="https://dotnet.microsoft.com/download/">официального сайта Microsoft .NET</a>. Проверьте установку <code>dotnet</code>:</p>
+<pre><code class="language-bash">dotnet --version
+</code></pre>
+<p>Теперь давайте создадим и настроим ваш проект:</p>
+<pre><code class="language-bash"># Create a new directory for our project
+mkdir weather
+cd weather
+# Initialize a new C# project
+dotnet new console
+</code></pre>
+<pre><code class="language-powershell"># Create a new directory for our project
+mkdir weather
+cd weather
+# Initialize a new C# project
+dotnet new console
+</code></pre>
+<p>После запуска <code>dotnet new console</code> вам будет представлен новый проект C#.
+Вы можете открыть проект в предпочитаемой IDE, например <a href="https://visualstudio.microsoft.com/">Visual Studio</a> или <a href="https://www.jetbrains.com/rider/">Rider</a>.
+Альтернативно вы можете создать приложение C# с помощью <a href="https://learn.microsoft.com/en-us/visualstudio/get-started/csharp/tutorial-console?view=vs-2022">мастера проектов Visual Studio</a>.
+После создания проекта добавьте пакет NuGet для SDK протокола контекста модели и хостинг:</p>
+<pre><code class="language-bash"># Add the Model Context Protocol SDK NuGet package
+dotnet add package ModelContextProtocol
+# Add the .NET Hosting NuGet package
+dotnet add package Microsoft.Extensions.Hosting
+</code></pre>
+<p>Теперь давайте углубимся в создание вашего сервера.</p>
+<h2 id="building-your-server-5">Создание вашего сервера</h2>
+<p>Откройте файл <code>Program.cs</code> в своем проекте и замените его содержимое следующим кодом:</p>
+<pre><code class="language-csharp">using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using ModelContextProtocol;
+using System.Net.Http.Headers;
+
+var builder = Host.CreateEmptyApplicationBuilder(settings: null);
+
+builder.Services.AddMcpServer()
+    .WithStdioServerTransport()
+    .WithToolsFromAssembly();
+
+builder.Services.AddSingleton(_ =&gt;
+{
+    var client = new HttpClient() { BaseAddress = new Uri(&quot;https://api.weather.gov&quot;) };
+    client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue(&quot;weather-tool&quot;, &quot;1.0&quot;));
+    return client;
+});
+
+var app = builder.Build();
+
+await app.RunAsync();
+</code></pre>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>При создании <code>ApplicationHostBuilder</code> убедитесь, что вы используете <code>CreateEmptyApplicationBuilder</code> вместо <code>CreateDefaultBuilder</code>. Это гарантирует, что сервер не записывает в консоль никаких дополнительных сообщений. Это необходимо только для серверов, использующих транспорт STDIO.</p>
+</blockquote>
+<p>Этот код устанавливает базовое консольное приложение, которое использует SDK протокола контекста модели для создания сервера MCP со стандартным транспортом ввода-вывода.</p>
+<h3 id="weather-api-helper-functions-2">Вспомогательные функции Weather API</h3>
+<p>Создайте класс расширения для <code>HttpClient</code>, который поможет упростить обработку запросов JSON:</p>
+<pre><code class="language-csharp">using System.Text.Json;
+
+internal static class HttpClientExt
+{
+    public static async Task&lt;JsonDocument&gt; ReadJsonDocumentAsync(this HttpClient client, string requestUri)
+    {
+        using var response = await client.GetAsync(requestUri);
+        response.EnsureSuccessStatusCode();
+        return await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+    }
+}
+</code></pre>
+<p>Затем определите класс с обработчиками выполнения инструментов для запроса и преобразования ответов из API Национальной метеорологической службы:</p>
+<pre><code class="language-csharp">using ModelContextProtocol.Server;
+using System.ComponentModel;
+using System.Globalization;
+using System.Text.Json;
+
+namespace QuickstartWeatherServer.Tools;
+
+[McpServerToolType]
+public static class WeatherTools
+{
+    [McpServerTool, Description(&quot;Get weather alerts for a US state code.&quot;)]
+    public static async Task&lt;string&gt; GetAlerts(
+        HttpClient client,
+        [Description(&quot;The US state code to get alerts for.&quot;)] string state)
+    {
+        using var jsonDocument = await client.ReadJsonDocumentAsync($&quot;/alerts/active/area/{state.ToUpperInvariant()}&quot;);
+        var jsonElement = jsonDocument.RootElement;
+        var alerts = jsonElement.GetProperty(&quot;features&quot;).EnumerateArray();
+
+        if (!alerts.Any())
+        {
+            return &quot;No active alerts for this state.&quot;;
+        }
+
+        return string.Join(&quot;\n--\n&quot;, alerts.Select(alert =&gt;
+        {
+            JsonElement properties = alert.GetProperty(&quot;properties&quot;);
+            return $&quot;&quot;&quot;
+                    Event: {properties.GetProperty(&quot;event&quot;).GetString()}
+                    Area: {properties.GetProperty(&quot;areaDesc&quot;).GetString()}
+                    Severity: {properties.GetProperty(&quot;severity&quot;).GetString()}
+                    Description: {properties.GetProperty(&quot;description&quot;).GetString()}
+                    Instruction: {properties.GetProperty(&quot;instruction&quot;).GetString()}
+                    &quot;&quot;&quot;;
+        }));
+    }
+
+    [McpServerTool, Description(&quot;Get weather forecast for a location.&quot;)]
+    public static async Task&lt;string&gt; GetForecast(
+        HttpClient client,
+        [Description(&quot;Latitude of the location.&quot;)] double latitude,
+        [Description(&quot;Longitude of the location.&quot;)] double longitude)
+    {
+        var pointUrl = string.Create(CultureInfo.InvariantCulture, $&quot;/points/{latitude},{longitude}&quot;);
+        using var jsonDocument = await client.ReadJsonDocumentAsync(pointUrl);
+        var forecastUrl = jsonDocument.RootElement.GetProperty(&quot;properties&quot;).GetProperty(&quot;forecast&quot;).GetString()
+            ?? throw new Exception($&quot;No forecast URL provided by {client.BaseAddress}points/{latitude},{longitude}&quot;);
+
+        using var forecastDocument = await client.ReadJsonDocumentAsync(forecastUrl);
+        var periods = forecastDocument.RootElement.GetProperty(&quot;properties&quot;).GetProperty(&quot;periods&quot;).EnumerateArray();
+
+        return string.Join(&quot;\n---\n&quot;, periods.Select(period =&gt; $&quot;&quot;&quot;
+                {period.GetProperty(&quot;name&quot;).GetString()}
+                Temperature: {period.GetProperty(&quot;temperature&quot;).GetInt32()}°F
+                Wind: {period.GetProperty(&quot;windSpeed&quot;).GetString()} {period.GetProperty(&quot;windDirection&quot;).GetString()}
+                Forecast: {period.GetProperty(&quot;detailedForecast&quot;).GetString()}
+                &quot;&quot;&quot;));
+    }
+}
+</code></pre>
+<h3 id="running-the-server-5">Запуск сервера</h3>
+<p>Наконец, запустите сервер с помощью следующей команды:</p>
+<pre><code class="language-bash">dotnet run
+</code></pre>
+<p>Это запустит сервер и будет прослушивать входящие запросы на стандартный ввод/вывод.</p>
+<h2 id="testing-your-server-with-claude-for-desktop-5">Тестирование вашего сервера с помощью Claude Desktop</h2>
+<p>Прежде всего убедитесь, что у вас установлен Claude Desktop. <a href="https://claude.ai/download">Вы можете установить последнюю версию здесь.</a> Если у вас уже есть Claude для рабочего стола, <strong>убедитесь, что он обновлен до последней версии.</strong> Нам нужно будет настроить Claude для рабочего стола для любого сервера MCP, который вы хотите использовать. Для этого откройте конфигурацию приложения Claude Desktop по адресу <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> в текстовом редакторе. Обязательно создайте файл, если он не существует.
+Например, если у вас установлен <a href="https://code.visualstudio.com/">VS Code</a>:</p>
+<pre><code class="language-bash">code ~/.config/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-bash">code ~/Library/Application\ Support/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-powershell">code $env:AppData\Claude\claude_desktop_config.json
+</code></pre>
+<p>Затем вы добавите свои серверы в ключ <code>mcpServers</code>. Элементы пользовательского интерфейса MCP будут отображаться в Claude Desktop только в том случае, если хотя бы один сервер настроен правильно.
+В этом случае мы добавим наш единственный сервер погоды следующим образом:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;weather&quot;: {
+      &quot;command&quot;: &quot;dotnet&quot;,
+      &quot;args&quot;: [&quot;run&quot;, &quot;--project&quot;, &quot;/ABSOLUTE/PATH/TO/PROJECT&quot;, &quot;--no-build&quot;]
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;weather&quot;: {
+      &quot;command&quot;: &quot;dotnet&quot;,
+      &quot;args&quot;: [
+        &quot;run&quot;,
+        &quot;--project&quot;,
+        &quot;C:\\ABSOLUTE\\PATH\\TO\\PROJECT&quot;,
+        &quot;--no-build&quot;
+      ]
+    }
+  }
+}
+</code></pre>
+<p>Это сообщает Claude для рабочего стола:</p>
+<ol>
+<li>Есть сервер MCP с именем «погода».</li>
+<li>Чтобы запустить его, запустив <code>dotnet run --project /ABSOLUTE/PATH/TO/PROJECT --no-build</code></li>
+</ol>
+<p>Сохраните файл и перезапустите <strong>Claude для Desktop</strong>.</p>
+</section><section class="language" id="lang-ruby" data-panel="ruby"><h2 class="language-title">Ruby</h2><p>Давайте начнем с создания нашего сервера погоды! <a href="https://github.com/modelcontextprotocol/quickstart-resources/tree/main/weather-server-ruby">Вы можете найти полный код того, что мы будем создавать, здесь.</a></p>
+<h3 id="prerequisite-knowledge-5">Что нужно знать</h3>
+<p>В этом кратком руководстве предполагается, что вы знакомы с:</p>
+<ul>
+<li>Ruby</li>
+<li>LLM, такие как Claude</li>
+</ul>
+<h3 id="logging-in-mcp-servers-6">Логирование на серверах MCP</h3>
+<p>При реализации серверов MCP будьте осторожны с ведением журналов:</p>
+<p><strong>Для серверов с транспортом stdio:</strong> Никогда не используйте <code>puts</code> или <code>print</code>, поскольку они по умолчанию записывают данные в стандартный вывод (stdout). Запись в стандартный вывод приведет к повреждению сообщений JSON-RPC и поломке вашего сервера.</p>
+<p>**Для серверов на основе HTTP: ** Логи можно писать в стандартный вывод, поскольку он не используется для передачи HTTP-ответов.</p>
+<h3 id="best-practices-6">Лучшие практики</h3>
+<ul>
+<li>Используйте библиотеку журналирования, которая записывает данные в stderr или файлы.</li>
+</ul>
+<h3 id="quick-examples-3">Короткие примеры</h3>
+<pre><code class="language-ruby"># ❌ Bad (STDIO)
+puts &quot;Processing request&quot;
+
+# ✅ Good (STDIO)
+require &quot;logger&quot;
+logger = Logger.new($stderr)
+logger.info(&quot;Processing request&quot;)
+</code></pre>
+<h3 id="system-requirements-6">Системные требования</h3>
+<ul>
+<li>Установлен Ruby 2.7 или выше.</li>
+</ul>
+<h3 id="set-up-your-environment-6">Настройка среды</h3>
+<p>Для начала давайте убедимся, что у вас установлен Ruby. Вы можете проверить, запустив:</p>
+<pre><code class="language-bash">ruby --version
+</code></pre>
+<p>Теперь давайте создадим и настроим наш проект:</p>
+<pre><code class="language-bash"># Create a new directory for our project
+mkdir weather
+cd weather
+
+# Create a Gemfile
+bundle init
+
+# Add the MCP SDK dependency
+bundle add mcp
+
+# Create our server file
+touch weather.rb
+</code></pre>
+<pre><code class="language-powershell"># Create a new directory for our project
+mkdir weather
+cd weather
+
+# Create a Gemfile
+bundle init
+
+# Add the MCP SDK dependency
+bundle add mcp
+
+# Create our server file
+new-item weather.rb
+</code></pre>
+<p>Теперь давайте углубимся в создание вашего сервера.</p>
+<h2 id="building-your-server-6">Создание вашего сервера</h2>
+<h3 id="importing-packages-and-setting-up-constants-2">Импорт пакетов и настройка констант</h3>
+<p>Откройте <code>weather.rb</code> и добавьте эти требования и константы вверху:</p>
+<pre><code class="language-ruby">require &quot;json&quot;
+require &quot;mcp&quot;
+require &quot;net/http&quot;
+require &quot;uri&quot;
+
+NWS_API_BASE = &quot;https://api.weather.gov&quot;
+USER_AGENT = &quot;weather-app/1.0&quot;
+</code></pre>
+<p>Гем <code>mcp</code> предоставляет SDK протокола контекста модели для Ruby с классами для реализации сервера и транспорта stdio.</p>
+<h3 id="helper-methods">Вспомогательные методы</h3>
+<p>Далее давайте добавим вспомогательные методы для запроса и форматирования данных из API Национальной метеорологической службы:</p>
+<pre><code class="language-ruby">module HelperMethods
+  def make_nws_request(url)
+    uri = URI(url)
+    request = Net::HTTP::Get.new(uri)
+    request[&quot;User-Agent&quot;] = USER_AGENT
+    request[&quot;Accept&quot;] = &quot;application/geo+json&quot;
+
+    response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true) do |http|
+      http.request(request)
+    end
+
+    raise &quot;HTTP #{response.code}: #{response.message}&quot; unless response.is_a?(Net::HTTPSuccess)
+
+    JSON.parse(response.body)
+  end
+
+  def format_alert(feature)
+    properties = feature[&quot;properties&quot;]
+
+    &lt;&lt;~ALERT
+      Event: #{properties[&quot;event&quot;] || &quot;Unknown&quot;}
+      Area: #{properties[&quot;areaDesc&quot;] || &quot;Unknown&quot;}
+      Severity: #{properties[&quot;severity&quot;] || &quot;Unknown&quot;}
+      Description: #{properties[&quot;description&quot;] || &quot;No description available&quot;}
+      Instructions: #{properties[&quot;instruction&quot;] || &quot;No specific instructions provided&quot;}
+    ALERT
+  end
+end
+</code></pre>
+<h3 id="implementing-tool-execution-4">Реализация выполнения инструмента</h3>
+<p>Теперь давайте определим наши классы инструментов. Каждый инструмент является подклассом <code>MCP::Tool</code> и реализует логику инструмента:</p>
+<pre><code class="language-ruby">class GetAlerts &lt; MCP::Tool
+  extend HelperMethods
+
+  tool_name &quot;get_alerts&quot;
+  description &quot;Get weather alerts for a US state&quot;
+  input_schema(
+    properties: {
+      state: {
+        type: &quot;string&quot;,
+        description: &quot;Two-letter US state code (e.g. CA, NY)&quot;
+      }
+    },
+    required: [&quot;state&quot;]
+  )
+
+  def self.call(state:)
+    url = &quot;#{NWS_API_BASE}/alerts/active/area/#{state.upcase}&quot;
+    data = make_nws_request(url)
+
+    if data[&quot;features&quot;].empty?
+      return MCP::Tool::Response.new([{
+        type: &quot;text&quot;,
+        text: &quot;No active alerts for this state.&quot;
+      }])
+    end
+
+    alerts = data[&quot;features&quot;].map { |feature| format_alert(feature) }
+    MCP::Tool::Response.new([{
+      type: &quot;text&quot;,
+      text: alerts.join(&quot;\n---\n&quot;)
+    }])
+  end
+end
+
+class GetForecast &lt; MCP::Tool
+  extend HelperMethods
+
+  tool_name &quot;get_forecast&quot;
+  description &quot;Get weather forecast for a location&quot;
+  input_schema(
+    properties: {
+      latitude: {
+        type: &quot;number&quot;,
+        description: &quot;Latitude of the location&quot;
+      },
+      longitude: {
+        type: &quot;number&quot;,
+        description: &quot;Longitude of the location&quot;
+      }
+    },
+    required: [&quot;latitude&quot;, &quot;longitude&quot;]
+  )
+
+  def self.call(latitude:, longitude:)
+    # First get the forecast grid endpoint.
+    points_url = &quot;#{NWS_API_BASE}/points/#{latitude},#{longitude}&quot;
+    points_data = make_nws_request(points_url)
+
+    # Get the forecast URL from the points response.
+    forecast_url = points_data[&quot;properties&quot;][&quot;forecast&quot;]
+    forecast_data = make_nws_request(forecast_url)
+
+    # Format the periods into a readable forecast.
+    periods = forecast_data[&quot;properties&quot;][&quot;periods&quot;]
+    forecasts = periods.first(5).map do |period|
+      &lt;&lt;~FORECAST
+        #{period[&quot;name&quot;]}:
+        Temperature: #{period[&quot;temperature&quot;]}°#{period[&quot;temperatureUnit&quot;]}
+        Wind: #{period[&quot;windSpeed&quot;]} #{period[&quot;windDirection&quot;]}
+        Forecast: #{period[&quot;detailedForecast&quot;]}
+      FORECAST
+    end
+
+    MCP::Tool::Response.new([{
+      type: &quot;text&quot;,
+      text: forecasts.join(&quot;\n---\n&quot;)
+    }])
+  end
+end
+</code></pre>
+<h3 id="running-the-server-6">Запуск сервера</h3>
+<p>Наконец, инициализируйте и запустите сервер:</p>
+<pre><code class="language-ruby">server = MCP::Server.new(
+  name: &quot;weather&quot;,
+  version: &quot;1.0.0&quot;,
+  tools: [GetAlerts, GetForecast]
+)
+
+transport = MCP::Server::Transports::StdioTransport.new(server)
+transport.open
+</code></pre>
+<p>Ваш сервер готов! Запустите <code>bundle exec ruby weather.rb</code>, чтобы запустить сервер MCP, который будет прослушивать сообщения от хостов MCP.</p>
+<p>Давайте теперь проверим ваш сервер на существующем хосте MCP, Claude Desktop.</p>
+<h2 id="testing-your-server-with-claude-for-desktop-6">Тестирование вашего сервера с помощью Claude Desktop</h2>
+<p>Прежде всего убедитесь, что у вас установлен Claude Desktop. <a href="https://claude.ai/download">Вы можете установить последнюю версию здесь.</a> Если у вас уже есть Claude для рабочего стола, <strong>убедитесь, что она обновлена до последней версии.</strong></p>
+<p>Нам нужно настроить Claude для рабочего стола для любого сервера MCP, который вы хотите использовать. Для этого откройте конфигурацию приложения Claude для настольного компьютера по адресу <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> в текстовом редакторе. Обязательно создайте файл, если он не существует.</p>
+<p>Например, если у вас установлен <a href="https://code.visualstudio.com/">VS Code</a>:</p>
+<pre><code class="language-bash">code ~/.config/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-bash">code ~/Library/Application\ Support/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-powershell">code $env:AppData\Claude\claude_desktop_config.json
+</code></pre>
+<p>Затем вы добавите свои серверы в ключ <code>mcpServers</code>. Элементы пользовательского интерфейса MCP будут отображаться в Claude Desktop только в том случае, если хотя бы один сервер настроен правильно.</p>
+<p>В этом случае мы добавим наш единственный сервер погоды следующим образом:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;weather&quot;: {
+      &quot;command&quot;: &quot;bundle&quot;,
+      &quot;args&quot;: [&quot;exec&quot;, &quot;ruby&quot;, &quot;weather.rb&quot;],
+      &quot;cwd&quot;: &quot;/ABSOLUTE/PATH/TO/PARENT/FOLDER/weather&quot;
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;weather&quot;: {
+      &quot;command&quot;: &quot;bundle&quot;,
+      &quot;args&quot;: [&quot;exec&quot;, &quot;ruby&quot;, &quot;weather.rb&quot;],
+      &quot;cwd&quot;: &quot;C:\\ABSOLUTE\\PATH\\TO\\PARENT\\FOLDER\\weather&quot;
+    }
+  }
+}
+</code></pre>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Обязательно укажите абсолютный путь к каталогу вашего проекта в поле <code>cwd</code>. Вы можете получить это, запустив <code>pwd</code> в macOS/Linux или <code>cd</code> в командной строке Windows из каталога вашего проекта. В Windows не забудьте использовать двойную обратную косую черту (<code>\\</code>) или прямую косую черту (<code>/</code>) в пути JSON.</p>
+</blockquote>
+<p>Это сообщает Claude для рабочего стола:</p>
+<ol>
+<li>Есть сервер MCP с именем «погода».</li>
+<li>Запустите его, запустив <code>bundle exec ruby weather.rb</code> в указанном каталоге.</li>
+</ol>
+<p>Сохраните файл и перезапустите <strong>Claude для Desktop</strong>.</p>
+</section><section class="language" id="lang-rust" data-panel="rust"><h2 class="language-title">Rust</h2><p>Давайте начнем с создания нашего сервера погоды! <a href="https://github.com/modelcontextprotocol/quickstart-resources/tree/main/weather-server-rust">Вы можете найти полный код того, что мы будем создавать, здесь.</a></p>
+<h3 id="prerequisite-knowledge-6">Что нужно знать</h3>
+<p>В этом кратком руководстве предполагается, что вы знакомы с:</p>
+<ul>
+<li>Язык программирования Rust</li>
+<li>Асинхронность/ожидание в Rust</li>
+<li>LLM, такие как Claude</li>
+</ul>
+<h3 id="logging-in-mcp-servers-7">Логирование на серверах MCP</h3>
+<p>При реализации серверов MCP будьте осторожны с ведением журналов:</p>
+<p><strong>Для серверов с транспортом stdio:</strong> Никогда не используйте <code>println!()</code> или <code>print!()</code>, поскольку они записывают данные в стандартный вывод (stdout). Запись в стандартный вывод приведет к повреждению сообщений JSON-RPC и поломке вашего сервера.</p>
+<p><strong>Для серверов на базе HTTP:</strong> Логи можно писать в стандартный вывод, поскольку он не используется для передачи HTTP-ответов.</p>
+<h3 id="best-practices-7">Лучшие практики</h3>
+<ul>
+<li>Используйте библиотеку журналирования, которая записывает в stderr или файлы, например <code>tracing</code> или <code>log</code> в Rust.</li>
+<li>Настройте структуру ведения журнала, чтобы избежать вывода на стандартный вывод.</li>
+</ul>
+<h3 id="quick-examples-4">Короткие примеры</h3>
+<pre><code class="language-rust">// ❌ Bad (STDIO)
+println!(&quot;Processing request&quot;);
+
+// ✅ Good (STDIO)
+eprintln!(&quot;Processing request&quot;); // writes to stderr
+</code></pre>
+<h3 id="system-requirements-7">Системные требования</h3>
+<ul>
+<li>Установлен Rust 1.88 или выше. Это минимальная версия, заявленная в контейнере <code>rmcp</code>.</li>
+<li>Cargo (поставляется с установкой Rust).</li>
+</ul>
+<h3 id="set-up-your-environment-7">Настройка среды</h3>
+<p>Сначала давайте установим Rust, если вы еще этого не сделали. Вы можете установить Rust с <a href="https://www.rust-lang.org/tools/install">rust-lang.org</a>:</p>
+<pre><code class="language-bash">curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+</code></pre>
+<pre><code class="language-powershell"># Download and run rustup-init.exe from https://rustup.rs/
+</code></pre>
+<p>Проверьте установку Rust:</p>
+<pre><code class="language-bash">rustc --version
+cargo --version
+</code></pre>
+<p>Теперь давайте создадим и настроим наш проект:</p>
+<pre><code class="language-bash"># Create a new Rust project
+cargo new weather
+cd weather
+</code></pre>
+<pre><code class="language-powershell"># Create a new Rust project
+cargo new weather
+cd weather
+</code></pre>
+<p>Обновите <code>Cargo.toml</code>, чтобы добавить необходимые зависимости:</p>
+<pre><code class="language-toml">[package]
+name = &quot;weather&quot;
+version = &quot;0.1.0&quot;
+edition = &quot;2024&quot;
+
+[dependencies]
+rmcp = { version = &quot;3.4&quot;, features = [&quot;server&quot;, &quot;macros&quot;, &quot;transport-io&quot;] }
+tokio = { version = &quot;1.53&quot;, features = [&quot;full&quot;] }
+reqwest = { version = &quot;0.13&quot;, features = [&quot;json&quot;] }
+serde = { version = &quot;1.0&quot;, features = [&quot;derive&quot;] }
+serde_json = &quot;1.0&quot;
+anyhow = &quot;1.0&quot;
+</code></pre>
+<p>Теперь давайте углубимся в создание вашего сервера.</p>
+<h2 id="building-your-server-7">Создание вашего сервера</h2>
+<h3 id="importing-packages-and-constants">Импорт пакетов и констант</h3>
+<p>Откройте <code>src/main.rs</code> и добавьте эти импорты и константы вверху:</p>
+<pre><code class="language-rust">use anyhow::Result;
+use rmcp::{
+    ErrorData, ServerHandler, ServiceExt,
+    handler::server::{router::tool::ToolRouter, tool::schema_for_output, wrapper::Parameters},
+    model::*,
+    schemars::{self, JsonSchema},
+    tool, tool_handler, tool_router,
+    transport::stdio,
+};
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use serde::Serialize;
+
+const NWS_API_BASE: &amp;str = &quot;https://api.weather.gov&quot;;
+const USER_AGENT: &amp;str = &quot;weather-app/1.0&quot;;
+</code></pre>
+<p>Крейт <code>rmcp</code> предоставляет SDK Model Context Protocol для Rust с функциями для реализации сервера, процедурными макросами и транспортом stdio. <code>Parameters</code> разворачивает аргументы, которые клиент отправляет инструменту, <code>schema_for_output</code> создает схему JSON, которую инструмент рекламирует для своих результатов, а <code>stdio</code> — это стандартный транспорт ввода и вывода.</p>
+<h3 id="data-structures">Структуры данных</h3>
+<p>Далее давайте определим структуры данных для десериализации ответов от API Национальной метеорологической службы:</p>
+<pre><code class="language-rust">#[derive(Debug, Deserialize)]
+struct AlertsResponse {
+    features: Vec&lt;AlertFeature&gt;,
+}
+
+#[derive(Debug, Deserialize)]
+struct AlertFeature {
+    properties: AlertProperties,
+}
+
+#[derive(Debug, Deserialize)]
+struct AlertProperties {
+    event: Option&lt;String&gt;,
+    #[serde(rename = &quot;areaDesc&quot;)]
+    area_desc: Option&lt;String&gt;,
+    severity: Option&lt;String&gt;,
+    description: Option&lt;String&gt;,
+    instruction: Option&lt;String&gt;,
+}
+
+#[derive(Debug, Deserialize)]
+struct PointsResponse {
+    properties: PointsProperties,
+}
+
+#[derive(Debug, Deserialize)]
+struct PointsProperties {
+    forecast: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct ForecastResponse {
+    properties: ForecastProperties,
+}
+
+#[derive(Debug, Deserialize)]
+struct ForecastProperties {
+    periods: Vec&lt;ForecastPeriod&gt;,
+}
+
+#[derive(Debug, Deserialize)]
+struct ForecastPeriod {
+    name: String,
+    temperature: i32,
+    #[serde(rename = &quot;temperatureUnit&quot;)]
+    temperature_unit: String,
+    #[serde(rename = &quot;windSpeed&quot;)]
+    wind_speed: String,
+    #[serde(rename = &quot;windDirection&quot;)]
+    wind_direction: String,
+    #[serde(rename = &quot;detailedForecast&quot;)]
+    detailed_forecast: String,
+}
+</code></pre>
+<p>Каждый инструмент также возвращает структурированное содержимое рядом с текстом. Определите типы, которые его описывают. Получение <code>JsonSchema</code> позволяет серверу объявлять их форму в качестве выходной схемы инструмента, а комментарии документа становятся описаниями свойств в этой схеме:</p>
+<pre><code class="language-rust">/// One element of `get_alerts`' structured content. Declaring `Vec&lt;Alert&gt;` as
+/// the output schema makes `structuredContent` a top-level JSON array rather
+/// than an object wrapping one, which revision 2026-07-28 is the first to allow.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct Alert {
+    /// The kind of weather event.
+    event: String,
+    /// The area the alert covers.
+    area: String,
+    /// How severe the event is.
+    severity: String,
+    /// What is happening.
+    description: String,
+    /// What people in the area should do.
+    instructions: String,
+}
+
+/// `get_forecast`' structured content: the object case.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct Forecast {
+    /// Latitude the forecast is for.
+    latitude: f32,
+    /// Longitude the forecast is for.
+    longitude: f32,
+    /// The forecast periods, soonest first.
+    periods: Vec&lt;Period&gt;,
+}
+
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct Period {
+    name: String,
+    temperature: i32,
+    temperature_unit: String,
+    wind_speed: String,
+    wind_direction: String,
+    detailed_forecast: String,
+}
+</code></pre>
+<h3 id="helper-functions-3">Вспомогательные функции</h3>
+<p>Добавьте вспомогательные функции для выполнения запросов API, форматирования текста и создания результатов инструмента, которые содержат как текст, так и структурированный контент:</p>
+<pre><code class="language-rust">async fn make_nws_request&lt;T: DeserializeOwned&gt;(url: &amp;str) -&gt; Result&lt;T&gt; {
+    let client = reqwest::Client::new();
+    let rsp = client
+        .get(url)
+        .header(reqwest::header::USER_AGENT, USER_AGENT)
+        .header(reqwest::header::ACCEPT, &quot;application/geo+json&quot;)
+        .send()
+        .await?
+        .error_for_status()?;
+    Ok(rsp.json::&lt;T&gt;().await?)
+}
+
+fn format_alert(alert: &amp;Alert) -&gt; String {
+    format!(
+        &quot;Event: {}\nArea: {}\nSeverity: {}\nDescription: {}\nInstructions: {}&quot;,
+        alert.event, alert.area, alert.severity, alert.description, alert.instructions
+    )
+}
+
+fn format_period(period: &amp;Period) -&gt; String {
+    format!(
+        &quot;{}:\nTemperature: {}°{}\nWind: {} {}\nForecast: {}&quot;,
+        period.name,
+        period.temperature,
+        period.temperature_unit,
+        period.wind_speed,
+        period.wind_direction,
+        period.detailed_forecast
+    )
+}
+
+/// Build a result carrying both channels.
+fn dual_channel_result(
+    text: String,
+    structured: impl Serialize,
+) -&gt; Result&lt;CallToolResult, ErrorData&gt; {
+    let value = serde_json::to_value(structured).map_err(|e| {
+        ErrorData::internal_error(format!(&quot;failed to serialize structured content: {e}&quot;), None)
+    })?;
+    let mut result = CallToolResult::success(vec![ContentBlock::text(text)]);
+    result.structured_content = Some(value);
+    Ok(result)
+}
+</code></pre>
+<p><code>dual_channel_result</code> создает <code>CallToolResult</code>, <code>content</code> которого содержит удобочитаемый текст, а <code>structured_content</code> — JSON, соответствующий схеме вывода инструмента.</p>
+<h3 id="implementing-the-weather-server-and-tools">Реализация сервера погоды и инструментов</h3>
+<p>Теперь определите типы запросов, которые будут отправлять клиенты MCP:</p>
+<pre><code class="language-rust">#[derive(serde::Deserialize, JsonSchema)]
+pub struct MCPForecastRequest {
+    /// Latitude of the location.
+    latitude: f32,
+    /// Longitude of the location.
+    longitude: f32,
+}
+
+#[derive(serde::Deserialize, JsonSchema)]
+pub struct MCPAlertRequest {
+    /// Two-letter US state code (e.g. CA, NY).
+    state: String,
+}
+</code></pre>
+<p>Теперь давайте реализуем основную структуру сервера Weather с обработчиками инструментов:</p>
+<pre><code class="language-rust">#[derive(Clone)]
+pub struct Weather {
+    tool_router: ToolRouter&lt;Weather&gt;,
+}
+
+#[tool_router(router = tool_router)]
+impl Weather {
+    fn new() -&gt; Self {
+        Self {
+            tool_router: Self::tool_router(),
+        }
+    }
+
+    #[tool(
+        description = &quot;Get weather alerts for a US state.&quot;,
+        output_schema = schema_for_output::&lt;Vec&lt;Alert&gt;&gt;()
+    )]
+    async fn get_alerts(
+        &amp;self,
+        Parameters(MCPAlertRequest { state }): Parameters&lt;MCPAlertRequest&gt;,
+    ) -&gt; Result&lt;CallToolResult, ErrorData&gt; {
+        let state = state.to_uppercase();
+        let url = format!(&quot;{NWS_API_BASE}/alerts/active/area/{state}&quot;);
+
+        let Ok(data) = make_nws_request::&lt;AlertsResponse&gt;(&amp;url).await else {
+            return Ok(CallToolResult::error(vec![ContentBlock::text(format!(
+                &quot;Unable to fetch alerts for {state}.&quot;
+            ))]));
+        };
+
+        // An empty result is an empty array, not an error.
+        let alerts: Vec&lt;Alert&gt; = data
+            .features
+            .into_iter()
+            .map(|feature| {
+                let props = feature.properties;
+                Alert {
+                    event: props.event.unwrap_or_else(|| &quot;Unknown&quot;.into()),
+                    area: props.area_desc.unwrap_or_else(|| &quot;Unknown&quot;.into()),
+                    severity: props.severity.unwrap_or_else(|| &quot;Unknown&quot;.into()),
+                    description: props
+                        .description
+                        .unwrap_or_else(|| &quot;No description available&quot;.into()),
+                    instructions: props
+                        .instruction
+                        .unwrap_or_else(|| &quot;No specific instructions provided&quot;.into()),
+                }
+            })
+            .collect();
+
+        let text = if alerts.is_empty() {
+            &quot;No active alerts for this state.&quot;.to_string()
+        } else {
+            alerts
+                .iter()
+                .map(format_alert)
+                .collect::&lt;Vec&lt;_&gt;&gt;()
+                .join(&quot;\n---\n&quot;)
+        };
+
+        dual_channel_result(text, &amp;alerts)
+    }
+
+    #[tool(
+        description = &quot;Get weather forecast for a location.&quot;,
+        output_schema = schema_for_output::&lt;Forecast&gt;()
+    )]
+    async fn get_forecast(
+        &amp;self,
+        Parameters(MCPForecastRequest {
+            latitude,
+            longitude,
+        }): Parameters&lt;MCPForecastRequest&gt;,
+    ) -&gt; Result&lt;CallToolResult, ErrorData&gt; {
+        let points_url = format!(&quot;{NWS_API_BASE}/points/{latitude},{longitude}&quot;);
+        let Ok(points_data) = make_nws_request::&lt;PointsResponse&gt;(&amp;points_url).await else {
+            return Ok(CallToolResult::error(vec![ContentBlock::text(
+                &quot;Unable to fetch forecast data for this location.&quot;,
+            )]));
+        };
+
+        let forecast_url = points_data.properties.forecast;
+        let Ok(forecast_data) = make_nws_request::&lt;ForecastResponse&gt;(&amp;forecast_url).await else {
+            return Ok(CallToolResult::error(vec![ContentBlock::text(
+                &quot;Unable to fetch detailed forecast.&quot;,
+            )]));
+        };
+
+        let forecast = Forecast {
+            latitude,
+            longitude,
+            periods: forecast_data
+                .properties
+                .periods
+                .into_iter()
+                .take(5) // Next 5 periods only
+                .map(|p| Period {
+                    name: p.name,
+                    temperature: p.temperature,
+                    temperature_unit: p.temperature_unit,
+                    wind_speed: p.wind_speed,
+                    wind_direction: p.wind_direction,
+                    detailed_forecast: p.detailed_forecast,
+                })
+                .collect(),
+        };
+
+        let text = forecast
+            .periods
+            .iter()
+            .map(format_period)
+            .collect::&lt;Vec&lt;_&gt;&gt;()
+            .join(&quot;\n---\n&quot;);
+
+        dual_channel_result(text, &amp;forecast)
+    }
+}
+</code></pre>
+<p>Макрос <code>#[tool_router]</code> автоматически генерирует логику маршрутизации, а атрибут <code>#[tool]</code> помечает методы как инструменты MCP. Каждый инструмент объявляет <code>output_schema</code> и возвращает <code>Result&lt;CallToolResult, ErrorData&gt;</code>. О неудачном запросе к службе погоды сообщается с кодом <code>CallToolResult::error</code>, который клиент получает как сбой инструмента.</p>
+<h3 id="implementing-the-serverhandler">Реализация ServerHandler</h3>
+<p>Реализуйте признак <code>ServerHandler</code>, чтобы объявить имя, версию и возможности сервера:</p>
+<pre><code class="language-rust">#[tool_handler(router = self.tool_router)]
+impl ServerHandler for Weather {
+    fn get_info(&amp;self) -&gt; ServerConfig {
+        let mut info = ServerConfig::default();
+        // Without this the server reports rmcp's own crate name and version
+        // rather than its own.
+        info.server_info = Implementation::new(&quot;weather&quot;, &quot;1.0.0&quot;);
+        info.capabilities = ServerCapabilities::builder().enable_tools().build();
+        info
+    }
+}
+</code></pre>
+<p><code>get_info</code> возвращает <code>ServerConfig</code>. Установка <code>server_info</code> заставляет сервер сообщать свое собственное имя и версию, а не имя и версию ящика <code>rmcp</code>.</p>
+<h3 id="running-the-server-7">Запуск сервера</h3>
+<p>Наконец, реализуйте основную функцию для запуска сервера с использованием транспорта stdio:</p>
+<pre><code class="language-rust">#[tokio::main]
+async fn main() -&gt; Result&lt;()&gt; {
+    let service = Weather::new().serve(stdio()).await?;
+    service.waiting().await?;
+    Ok(())
+}
+</code></pre>
+<p>Создайте свой сервер с помощью:</p>
+<pre><code class="language-bash">cargo build --release
+</code></pre>
+<p>Скомпилированный двоичный файл будет находиться в каталоге <code>target/release/weather</code>.</p>
+<p>Давайте теперь проверим ваш сервер на существующем хосте MCP, Claude Desktop.</p>
+<h2 id="testing-your-server-with-claude-for-desktop-7">Тестирование вашего сервера с помощью Claude Desktop</h2>
+<p>Прежде всего убедитесь, что у вас установлен Claude Desktop. <a href="https://claude.ai/download">Вы можете установить последнюю версию здесь.</a> Если у вас уже есть Claude для рабочего стола, <strong>убедитесь, что она обновлена до последней версии.</strong></p>
+<p>Нам нужно настроить Claude для рабочего стола для любого сервера MCP, который вы хотите использовать. Для этого откройте конфигурацию приложения Claude для настольного компьютера по адресу <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> в текстовом редакторе. Обязательно создайте файл, если он не существует.</p>
+<p>Например, если у вас установлен <a href="https://code.visualstudio.com/">VS Code</a>:</p>
+<pre><code class="language-bash">code ~/.config/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-bash">code ~/Library/Application\ Support/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-powershell">code $env:AppData\Claude\claude_desktop_config.json
+</code></pre>
+<p>Затем вы добавите свои серверы в ключ <code>mcpServers</code>. Элементы пользовательского интерфейса MCP будут отображаться в Claude Desktop только в том случае, если хотя бы один сервер настроен правильно.</p>
+<p>В этом случае мы добавим наш единственный сервер погоды следующим образом:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;weather&quot;: {
+      &quot;command&quot;: &quot;/ABSOLUTE/PATH/TO/PARENT/FOLDER/weather/target/release/weather&quot;
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;weather&quot;: {
+      &quot;command&quot;: &quot;C:\\ABSOLUTE\\PATH\\TO\\PARENT\\FOLDER\\weather\\target\\release\\weather.exe&quot;
+    }
+  }
+}
+</code></pre>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Убедитесь, что вы указали абсолютный путь к скомпилированному двоичному файлу. Вы можете получить это, запустив <code>pwd</code> в macOS/Linux или <code>cd</code> в командной строке Windows из каталога вашего проекта. В Windows не забудьте использовать двойную обратную косую черту (<code>\\</code>) или прямую косую черту (<code>/</code>) в пути JSON и добавьте расширение <code>.exe</code>.</p>
+</blockquote>
+<p>Это сообщает Claude для рабочего стола:</p>
+<ol>
+<li>Есть сервер MCP с именем «погода».</li>
+<li>Запустите его, запустив скомпилированный двоичный файл по указанному пути.</li>
+</ol>
+<p>Сохраните файл и перезапустите <strong>Claude для Desktop</strong>.</p>
+</section><section class="language" id="lang-go" data-panel="go"><h2 class="language-title">Go</h2><p>Давайте начнем с создания нашего сервера погоды! <a href="https://github.com/modelcontextprotocol/quickstart-resources/tree/main/weather-server-go">Вы можете найти полный код того, что мы будем создавать, здесь.</a></p>
+<h3 id="prerequisite-knowledge-7">Что нужно знать</h3>
+<p>В этом кратком руководстве предполагается, что вы знакомы с:</p>
+<ul>
+<li>Go</li>
+<li>LLM, такие как Claude</li>
+</ul>
+<h3 id="logging-in-mcp-servers-8">Логирование на серверах MCP</h3>
+<p>При реализации серверов MCP будьте осторожны с ведением журналов:</p>
+<p><strong>Для серверов с транспортом stdio:</strong> Никогда не используйте <code>fmt.Println()</code> или <code>fmt.Printf()</code>, поскольку они записывают данные в стандартный вывод (stdout). Запись в стандартный вывод приведет к повреждению сообщений JSON-RPC и поломке вашего сервера.</p>
+<p><strong>Для серверов на основе HTTP:</strong> Логи можно писать в стандартный вывод, поскольку он не используется для передачи HTTP-ответов.</p>
+<h3 id="best-practices-8">Лучшие практики</h3>
+<ul>
+<li>Используйте <code>log.Println()</code> (по умолчанию это stderr) или библиотеку журналирования, которая записывает в stderr или файлы.</li>
+<li>Используйте <code>fmt.Fprintf(os.Stderr, ...)</code> для явной записи в stderr.</li>
+</ul>
+<h3 id="quick-examples-5">Короткие примеры</h3>
+<pre><code class="language-go">// ❌ Bad (STDIO)
+fmt.Println(&quot;Processing request&quot;)
+
+// ✅ Good (STDIO)
+log.Println(&quot;Processing request&quot;) // defaults to stderr
+
+// ✅ Good (STDIO)
+fmt.Fprintln(os.Stderr, &quot;Processing request&quot;)
+</code></pre>
+<h3 id="system-requirements-8">Системные требования</h3>
+<ul>
+<li>Установлен Go 1.25 или выше.</li>
+</ul>
+<h3 id="set-up-your-environment-8">Настройка среды</h3>
+<p>Сначала давайте установим Go, если вы еще этого не сделали. Вы можете загрузить и установить Go с сайта <a href="https://go.dev/dl/">go.dev</a>.</p>
+<p>Проверьте установку Go:</p>
+<pre><code class="language-bash">go version
+</code></pre>
+<p>Теперь создадим и настроим наш проект:</p>
+<pre><code class="language-bash"># Create a new directory for our project
+mkdir weather
+cd weather
+
+# Initialize Go module
+go mod init weather
+
+# Install dependencies
+go get github.com/modelcontextprotocol/go-sdk/mcp
+
+# Create our server file
+touch main.go
+</code></pre>
+<pre><code class="language-powershell"># Create a new directory for our project
+md weather
+cd weather
+
+# Initialize Go module
+go mod init weather
+
+# Install dependencies
+go get github.com/modelcontextprotocol/go-sdk/mcp
+
+# Create our server file
+new-item main.go
+</code></pre>
+<p>Теперь давайте углубимся в создание вашего сервера.</p>
+<h2 id="building-your-server-8">Создание вашего сервера</h2>
+<h3 id="importing-packages-and-constants-2">Импорт пакетов и констант</h3>
+<p>Добавьте это в начало вашего <code>main.go</code>:</p>
+<pre><code class="language-go">package main
+
+import (
+	&quot;cmp&quot;
+	&quot;context&quot;
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;log&quot;
+	&quot;net/http&quot;
+	&quot;strings&quot;
+
+	&quot;github.com/modelcontextprotocol/go-sdk/mcp&quot;
+)
+
+const (
+	NWSAPIBase = &quot;https://api.weather.gov&quot;
+	UserAgent  = &quot;weather-app/1.0&quot;
+)
+</code></pre>
+<h3 id="data-structures-2">Структуры данных</h3>
+<p>Далее давайте определим структуры данных, используемые нашими инструментами:</p>
+<pre><code class="language-go">type PointsResponse struct {
+	Properties struct {
+		Forecast string `json:&quot;forecast&quot;`
+	} `json:&quot;properties&quot;`
+}
+
+type ForecastResponse struct {
+	Properties struct {
+		Periods []ForecastPeriod `json:&quot;periods&quot;`
+	} `json:&quot;properties&quot;`
+}
+
+type ForecastPeriod struct {
+	Name             string `json:&quot;name&quot;`
+	Temperature      int    `json:&quot;temperature&quot;`
+	TemperatureUnit  string `json:&quot;temperatureUnit&quot;`
+	WindSpeed        string `json:&quot;windSpeed&quot;`
+	WindDirection    string `json:&quot;windDirection&quot;`
+	DetailedForecast string `json:&quot;detailedForecast&quot;`
+}
+
+type AlertsResponse struct {
+	Features []AlertFeature `json:&quot;features&quot;`
+}
+
+type AlertFeature struct {
+	Properties AlertProperties `json:&quot;properties&quot;`
+}
+
+type AlertProperties struct {
+	Event       string `json:&quot;event&quot;`
+	AreaDesc    string `json:&quot;areaDesc&quot;`
+	Severity    string `json:&quot;severity&quot;`
+	Description string `json:&quot;description&quot;`
+	Instruction string `json:&quot;instruction&quot;`
+}
+
+type ForecastInput struct {
+	Latitude  float64 `json:&quot;latitude&quot; jsonschema:&quot;Latitude of the location&quot;`
+	Longitude float64 `json:&quot;longitude&quot; jsonschema:&quot;Longitude of the location&quot;`
+}
+
+type AlertsInput struct {
+	State string `json:&quot;state&quot; jsonschema:&quot;Two-letter US state code (e.g. CA, NY)&quot;`
+}
+</code></pre>
+<h3 id="helper-functions-4">Вспомогательные функции</h3>
+<p>Далее давайте добавим наши вспомогательные функции для запроса и форматирования данных из API Национальной метеорологической службы:</p>
+<pre><code class="language-go">func makeNWSRequest[T any](ctx context.Context, url string) (*T, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, fmt.Errorf(&quot;failed to create request: %w&quot;, err)
+	}
+
+	req.Header.Set(&quot;User-Agent&quot;, UserAgent)
+	req.Header.Set(&quot;Accept&quot;, &quot;application/geo+json&quot;)
+
+	client := http.DefaultClient
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf(&quot;failed to make request to %s: %w&quot;, url, err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf(&quot;HTTP error %d: %s&quot;, resp.StatusCode, string(body))
+	}
+
+	var result T
+	if err := json.NewDecoder(resp.Body).Decode(&amp;result); err != nil {
+		return nil, fmt.Errorf(&quot;failed to decode response: %w&quot;, err)
+	}
+
+	return &amp;result, nil
+}
+
+func formatAlert(alert AlertFeature) string {
+	props := alert.Properties
+	event := cmp.Or(props.Event, &quot;Unknown&quot;)
+	areaDesc := cmp.Or(props.AreaDesc, &quot;Unknown&quot;)
+	severity := cmp.Or(props.Severity, &quot;Unknown&quot;)
+	description := cmp.Or(props.Description, &quot;No description available&quot;)
+	instruction := cmp.Or(props.Instruction, &quot;No specific instructions provided&quot;)
+
+	return fmt.Sprintf(`
+Event: %s
+Area: %s
+Severity: %s
+Description: %s
+Instructions: %s
+`, event, areaDesc, severity, description, instruction)
+}
+
+func formatPeriod(period ForecastPeriod) string {
+	return fmt.Sprintf(`
+%s:
+Temperature: %d°%s
+Wind: %s %s
+Forecast: %s
+`, period.Name, period.Temperature, period.TemperatureUnit,
+		period.WindSpeed, period.WindDirection, period.DetailedForecast)
+}
+</code></pre>
+<h3 id="implementing-tool-execution-5">Реализация выполнения инструмента</h3>
+<p>Обработчик выполнения инструмента отвечает за фактическое выполнение логики каждого инструмента. Давайте добавим это:</p>
+<pre><code class="language-go">func getForecast(ctx context.Context, req *mcp.CallToolRequest, input ForecastInput) (
+	*mcp.CallToolResult, any, error,
+) {
+	// Get points data
+	pointsURL := fmt.Sprintf(&quot;%s/points/%f,%f&quot;, NWSAPIBase, input.Latitude, input.Longitude)
+	pointsData, err := makeNWSRequest[PointsResponse](ctx, pointsURL)
+	if err != nil {
+		return &amp;mcp.CallToolResult{
+			Content: []mcp.Content{
+				&amp;mcp.TextContent{Text: &quot;Unable to fetch forecast data for this location.&quot;},
+			},
+			IsError: true,
+		}, nil, nil
+	}
+
+	// Get forecast data
+	forecastURL := pointsData.Properties.Forecast
+	if forecastURL == &quot;&quot; {
+		return &amp;mcp.CallToolResult{
+			Content: []mcp.Content{
+				&amp;mcp.TextContent{Text: &quot;Unable to fetch forecast URL.&quot;},
+			},
+			IsError: true,
+		}, nil, nil
+	}
+
+	forecastData, err := makeNWSRequest[ForecastResponse](ctx, forecastURL)
+	if err != nil {
+		return &amp;mcp.CallToolResult{
+			Content: []mcp.Content{
+				&amp;mcp.TextContent{Text: &quot;Unable to fetch detailed forecast.&quot;},
+			},
+			IsError: true,
+		}, nil, nil
+	}
+
+	// Format the periods
+	periods := forecastData.Properties.Periods
+	if len(periods) == 0 {
+		return &amp;mcp.CallToolResult{
+			Content: []mcp.Content{
+				&amp;mcp.TextContent{Text: &quot;No forecast periods available.&quot;},
+			},
+			IsError: true,
+		}, nil, nil
+	}
+
+	// Show next 5 periods
+	var forecasts []string
+	for i := range min(5, len(periods)) {
+		forecasts = append(forecasts, formatPeriod(periods[i]))
+	}
+
+	result := strings.Join(forecasts, &quot;\n---\n&quot;)
+
+	return &amp;mcp.CallToolResult{
+		Content: []mcp.Content{
+			&amp;mcp.TextContent{Text: result},
+		},
+	}, nil, nil
+}
+
+func getAlerts(ctx context.Context, req *mcp.CallToolRequest, input AlertsInput) (
+	*mcp.CallToolResult, any, error,
+) {
+	// Build alerts URL
+	stateCode := strings.ToUpper(input.State)
+	alertsURL := fmt.Sprintf(&quot;%s/alerts/active/area/%s&quot;, NWSAPIBase, stateCode)
+
+	alertsData, err := makeNWSRequest[AlertsResponse](ctx, alertsURL)
+	if err != nil {
+		return &amp;mcp.CallToolResult{
+			Content: []mcp.Content{
+				&amp;mcp.TextContent{Text: &quot;Unable to fetch alerts.&quot;},
+			},
+			IsError: true,
+		}, nil, nil
+	}
+
+	// Check if there are any alerts
+	if len(alertsData.Features) == 0 {
+		return &amp;mcp.CallToolResult{
+			Content: []mcp.Content{
+				&amp;mcp.TextContent{Text: &quot;No active alerts for this state.&quot;},
+			},
+		}, nil, nil
+	}
+
+	// Format alerts
+	var alerts []string
+	for _, feature := range alertsData.Features {
+		alerts = append(alerts, formatAlert(feature))
+	}
+
+	result := strings.Join(alerts, &quot;\n---\n&quot;)
+
+	return &amp;mcp.CallToolResult{
+		Content: []mcp.Content{
+			&amp;mcp.TextContent{Text: result},
+		},
+	}, nil, nil
+}
+</code></pre>
+<h3 id="running-the-server-8">Запуск сервера</h3>
+<p>Наконец, реализуйте основную функцию для запуска сервера:</p>
+<pre><code class="language-go">func main() {
+	// Create MCP server
+	server := mcp.NewServer(&amp;mcp.Implementation{
+		Name:    &quot;weather&quot;,
+		Version: &quot;1.0.0&quot;,
+	}, nil)
+
+	// Add get_forecast tool
+	mcp.AddTool(server, &amp;mcp.Tool{
+		Name:        &quot;get_forecast&quot;,
+		Description: &quot;Get weather forecast for a location&quot;,
+	}, getForecast)
+
+	// Add get_alerts tool
+	mcp.AddTool(server, &amp;mcp.Tool{
+		Name:        &quot;get_alerts&quot;,
+		Description: &quot;Get weather alerts for a US state&quot;,
+	}, getAlerts)
+
+	// Run server on stdio transport
+	if err := server.Run(context.Background(), &amp;mcp.StdioTransport{}); err != nil {
+		log.Fatal(err)
+	}
+}
+</code></pre>
+<p>Создайте свой сервер с помощью:</p>
+<pre><code class="language-bash">go build -o weather .
+</code></pre>
+<p>Скомпилированный двоичный файл будет находиться в каталоге <code>./weather</code>.</p>
+<p>Давайте теперь проверим ваш сервер на существующем хосте MCP, Claude Desktop.</p>
+<h2 id="testing-your-server-with-claude-for-desktop-8">Тестирование вашего сервера с помощью Claude Desktop</h2>
+<p>Прежде всего убедитесь, что у вас установлен Claude Desktop. <a href="https://claude.ai/download">Вы можете установить последнюю версию здесь.</a> Если у вас уже есть Claude для рабочего стола, <strong>убедитесь, что она обновлена до последней версии.</strong></p>
+<p>Нам нужно настроить Claude для рабочего стола для любого сервера MCP, который вы хотите использовать. Для этого откройте конфигурацию приложения Claude для настольного компьютера по адресу <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> в текстовом редакторе. Обязательно создайте файл, если он не существует.</p>
+<p>Например, если у вас установлен <a href="https://code.visualstudio.com/">VS Code</a>:</p>
+<pre><code class="language-bash">code ~/.config/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-bash">code ~/Library/Application\ Support/Claude/claude_desktop_config.json
+</code></pre>
+<pre><code class="language-powershell">code $env:AppData\Claude\claude_desktop_config.json
+</code></pre>
+<p>Затем вы добавите свои серверы в ключ <code>mcpServers</code>. Элементы пользовательского интерфейса MCP будут отображаться в Claude Desktop только в том случае, если хотя бы один сервер настроен правильно.</p>
+<p>В этом случае мы добавим наш единственный сервер погоды следующим образом:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;weather&quot;: {
+      &quot;command&quot;: &quot;/ABSOLUTE/PATH/TO/PARENT/FOLDER/weather/weather&quot;
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;weather&quot;: {
+      &quot;command&quot;: &quot;C:\\ABSOLUTE\\PATH\\TO\\PARENT\\FOLDER\\weather\\weather.exe&quot;
+    }
+  }
+}
+</code></pre>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Убедитесь, что вы указали абсолютный путь к скомпилированному двоичному файлу. Вы можете получить это, запустив <code>pwd</code> в macOS/Linux или <code>cd</code> в командной строке Windows из каталога вашего проекта. В Windows не забудьте использовать двойную обратную косую черту (<code>\\</code>) или прямую косую черту (<code>/</code>) в пути JSON и добавьте расширение <code>.exe</code>.</p>
+</blockquote>
+<p>Это сообщает Claude для рабочего стола:</p>
+<ol>
+<li>Есть сервер MCP с именем «погода».</li>
+<li>Запустите его, запустив скомпилированный двоичный файл по указанному пути.</li>
+</ol>
+<p>Сохраните файл и перезапустите <strong>Claude для Desktop</strong>.</p>
+</section></div><h3 id="test-with-commands">Проверка с помощью запросов</h3>
+<p>Давайте удостоверимся, что Claude Desktop использует два инструмента, которые мы предоставили на нашем сервере <code>weather</code>. Это можно сделать, найдя значок «Добавить файлы, соединители и т. д. /» <a class="source-image" href="https://modelcontextprotocol.io/docs/2026-07-28/develop/build-server" title="Иллюстрация к примеру">Иллюстрация в оригинале ↗</a>:</p>
+<p><a class="source-image" href="https://modelcontextprotocol.io/docs/2026-07-28/develop/build-server" title="Иллюстрация к примеру">Иллюстрация в оригинале ↗</a></p>
+<p>После нажатия на значок плюса наведите курсор на меню «Разъемы». Вы должны увидеть свой метеорологический сервер в списке:</p>
+<p><a class="source-image" href="https://modelcontextprotocol.io/docs/2026-07-28/develop/build-server" title="Иллюстрация к примеру">Иллюстрация в оригинале ↗</a></p>
+<p>Если ваш сервер не подключается Claude для рабочего стола, перейдите к разделу <a href="#troubleshooting">Устранение неполадок</a>, где приведены советы по отладке.</p>
+<p>Если сервер появился в меню «Коннекторы», теперь вы можете протестировать свой сервер, выполнив следующие команды в Claude Desktop:</p>
+<ul>
+<li>Какая погода в Сакраменто?</li>
+<li>Каковы активные предупреждения о погоде в Техасе?</li>
+</ul>
+<p><a class="source-image" href="https://modelcontextprotocol.io/docs/2026-07-28/develop/build-server" title="Иллюстрация к примеру">Иллюстрация в оригинале ↗</a></p>
+<p><a class="source-image" href="https://modelcontextprotocol.io/docs/2026-07-28/develop/build-server" title="Иллюстрация к примеру">Иллюстрация в оригинале ↗</a></p>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Поскольку это Национальная метеорологическая служба США, запросы будут работать только для местоположений в США.</p>
+</blockquote>
+<h2 id="whats-happening-under-the-hood">Как это работает</h2>
+<p>Когда вы задаете вопрос:</p>
+<ol>
+<li>Клиент отправляет ваш вопрос Claude.</li>
+<li>Claude анализирует доступные инструменты и решает, какой из них использовать.</li>
+<li>Клиент выполняет выбранные инструменты через сервер MCP.</li>
+<li>Результаты отправляются обратно Claude.</li>
+<li>Claude формулирует ответ на естественном языке</li>
+<li>Вам отображается ответ!</li>
+</ol>
+<h2 id="troubleshooting">Устранение неполадок</h2>
+<blockquote>
+<h4 id="claude-for-desktop-integration-issues">Проблемы подключения к Claude Desktop</h4>
+<p><strong>Получение журналов от Claude для Desktop</strong></p>
+<p>Журналирование Claude.app, связанное с MCP, записывается в файлы журналов в <code>~/Library/Logs/Claude</code> (macOS) или <code>~/.config/Claude/logs/</code> (Linux):</p>
+<ul>
+<li><code>mcp.log</code> будет содержать общую регистрацию подключений MCP и сбоев подключения.</li>
+<li>Файлы с именем <code>mcp-server-SERVERNAME.log</code> будут содержать выходные данные stderr с именованного сервера. Серверы Stdio могут использовать stderr для всех своих журналов, поэтому эти файлы не ограничиваются ошибками.</li>
+</ul>
+<p>Вы можете запустить следующую команду, чтобы просмотреть последние журналы и просмотреть все новые:</p>
+<pre><code class="language-bash"># Check Claude's logs for errors
+tail -n 20 -f ~/Library/Logs/Claude/mcp*.log
+</code></pre>
+<pre><code class="language-bash"># Check Claude's logs for errors
+tail -n 20 -f ~/.config/Claude/logs/mcp*.log
+</code></pre>
+<p><strong>Сервер не отображается в Claude</strong></p>
+<ol>
+<li>
+<p>Проверьте синтаксис файла <code>claude_desktop_config.json</code>.</p>
+</li>
+<li>
+<p>Убедитесь, что путь к вашему проекту абсолютный, а не относительный.</p>
+</li>
+<li>
+<p>Полностью перезапустите Claude для рабочего стола.</p>
+</li>
+</ol>
+<blockquote>
+<p><strong>Внимание</strong></p>
+<p>Чтобы правильно перезапустить Claude Desktop, необходимо полностью выйти из приложения:</p>
+<ul>
+<li><strong>Windows</strong>: щелкните правой кнопкой мыши значок Claude на панели задач (который может быть скрыт в меню «скрытые значки») и выберите «Выход» или «Выход».</li>
+<li><strong>macOS</strong>: используйте Cmd+Q или выберите «Выйти из Claude» в строке меню.</li>
+<li><strong>Linux</strong>: щелкните правой кнопкой мыши значок Claude на панели задач и выберите «Выход» или запустите <code>pkill -f claude-desktop</code> из терминала.</li>
+</ul>
+<p>Простое закрытие окна не приведет к полному выходу из приложения, и изменения конфигурации вашего сервера MCP не вступят в силу.</p>
+</blockquote>
+<p><strong>Tool вызывает сбой молча</strong></p>
+<p>Если Claude пытается использовать инструменты, но у них ничего не получается:</p>
+<ol>
+<li>Проверьте журналы Claude на наличие ошибок.</li>
+<li>Убедитесь, что ваш сервер собирается и работает без ошибок.</li>
+<li>Попробуйте перезапустить Claude для рабочего стола.</li>
+</ol>
+<p><strong>Ничего из этого не работает. Что мне делать?</strong></p>
+<p>Обратитесь к нашему <a href="https://modelcontextprotocol.io/docs/2026-07-28/tools/debugging.md">руководству по отладке</a> для получения более эффективных инструментов отладки и более подробных инструкций.</p>
+</blockquote>
+<blockquote>
+<h4 id="weather-api-issues">Проблемы с API погоды</h4>
+<p><strong>Ошибка: не удалось получить данные точек сетки</strong></p>
+<p>Обычно это означает:</p>
+<ol>
+<li>Координаты находятся за пределами США.</li>
+<li>У API NWS возникли проблемы.</li>
+<li>Ваша ставка ограничена</li>
+</ol>
+<p>Исправление:</p>
+<ul>
+<li>Убедитесь, что вы используете координаты США.</li>
+<li>Добавьте небольшую задержку между запросами.</li>
+<li>Проверьте страницу состояния API NWS.</li>
+</ul>
+<p><strong>Ошибка: нет активных оповещений для [STATE]</strong></p>
+<p>Это не ошибка — это просто означает, что для этого штата нет текущих предупреждений о погоде. Попробуйте другое состояние или проверьте в суровую погоду.</p>
+</blockquote>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>Для получения более подробной информации по устранению неполадок ознакомьтесь с нашим руководством по <a href="https://modelcontextprotocol.io/docs/2026-07-28/tools/debugging.md">Отладке MCP</a></p>
+</blockquote>
+<h2 id="next-steps">Следующие шаги</h2>
+<blockquote>
+<p><a href="10-build-client.html">Создание клиента</a></p>
+<p>Узнайте, как создать собственный клиент MCP, который сможет подключаться к вашему серверу.</p>
+</blockquote>
+<blockquote>
+<p><a href="https://modelcontextprotocol.io/examples.md">Примеры серверов</a></p>
+<p>Ознакомьтесь с нашей галереей официальных серверов и реализаций MCP.</p>
+</blockquote>
+<blockquote>
+<p><a href="https://modelcontextprotocol.io/docs/2026-07-28/tools/debugging.md">Руководство по отладке</a></p>
+<p>Узнайте, как эффективно отлаживать серверы MCP и их интеграции.</p>
+</blockquote>
+<blockquote>
+<p><a href="08-build-with-agent-skills.html">Разработка с навыками для агентов</a></p>
+<p>Используйте навыки агента, чтобы помогать помощникам по программированию с использованием искусственного интеллекта при проектировании сервера.</p>
+</blockquote>
+<p>Эта документация создана и размещена на <a href="https://mintlify.com">Mintlify</a>, платформе документации для разработчиков.</p>
+<h2 id="questions">Вопросы для самопроверки</h2>
+<ol>
+<li>Какие два инструмента предоставляет учебный погодный сервер и зачем каждому нужны свои параметры?</li>
+<li>Почему серверу со <code>stdio</code> нельзя писать логи в стандартный вывод? Какой поток подходит для логов?</li>
+<li>Как клиент узнаёт о погодных инструментах и передаёт серверу аргументы? Нарисуйте последовательность шагов.</li>
+<li>Как отличить ошибку запуска MCP-сервера от ошибки при обращении к погодному API?</li>
+<li>Почему тестовый запрос о погоде за пределами США может не дать полезного результата?</li>
+</ol>
+</article>
+<nav class="pagination" aria-label="Соседние главы"><a href="08-build-with-agent-skills.html"><small>← Предыдущая глава</small>Разработка с навыками агентов</a><a href="10-build-client.html"><small>Следующая глава →</small>Создание MCP-клиента</a></nav>
+<footer>Перевод документации Model Context Protocol · <a href="../index.html#sources">Об источниках</a></footer>
+</main>
+<aside class="toc"><nav aria-label="На этой странице"><p>На этой странице</p><a class="h3" href="#what-well-be-building">Что мы создадим</a><a class="h3" href="#core-mcp-concepts">Основные концепции MCP</a><a class="h3" href="#test-with-commands">Проверка с помощью запросов</a><a class="h2" href="#whats-happening-under-the-hood">Как это работает</a><a class="h2" href="#troubleshooting">Устранение неполадок</a><a class="h2" href="#next-steps">Следующие шаги</a><a class="h2" href="#questions">Вопросы для самопроверки</a></nav></aside>
+</div></body></html>

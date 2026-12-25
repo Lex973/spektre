@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Разработка с навыками для агентов · MCP на русском</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script defer src="../assets/reader.js"></script>
+</head><body>
+<a class="skip" href="#main">К содержанию</a>
+<header class="top"><a class="brand" href="../index.html"><span class="mark" aria-hidden="true">M</span><strong>MCP</strong><span>на русском</span></a>
+<span class="edition">Редакция 2026-07-28</span><button class="menu" type="button" aria-controls="chapters" aria-expanded="false">Главы</button></header>
+<div class="layout">
+<aside class="sidebar" id="chapters"><nav aria-label="Главы">
+<label class="filter"><span>Найти главу</span><input type="search" placeholder="Например, версии" data-filter></label>
+<p class="no-results" data-no-results hidden>Главы не найдены.</p><div class="nav-group"><p>Введение</p><a href="../chapters/01-intro.html"><span class="num">01</span>Что такое MCP?</a></div><div class="nav-group"><p>Как устроен MCP</p><a href="../chapters/02-architecture.html"><span class="num">02</span>Обзор архитектуры</a><a href="../chapters/03-server-concepts.html"><span class="num">03</span>Серверы MCP</a><a href="../chapters/04-client-concepts.html"><span class="num">04</span>Клиенты MCP</a><a href="../chapters/05-versioning.html"><span class="num">05</span>Версии протокола</a></div><div class="nav-group"><p>Практика</p><a href="../chapters/06-connect-local-servers.html"><span class="num">06</span>Подключение локального сервера</a><a href="../chapters/07-connect-remote-servers.html"><span class="num">07</span>Подключение удалённого сервера</a><a href="../chapters/08-build-with-agent-skills.html" aria-current="page"><span class="num">08</span>Разработка с навыками агентов</a><a href="../chapters/09-build-server.html"><span class="num">09</span>Создание MCP-сервера</a><a href="../chapters/10-build-client.html"><span class="num">10</span>Создание MCP-клиента</a></div>
+</nav></aside>
+<main id="main">
+<header class="chapter-head">
+<p class="crumb"><a href="../index.html">Содержание</a><span aria-hidden="true">/</span>Глава 08</p>
+<h1>Разработка с навыками для агентов</h1>
+<div class="source-links"><a href="https://modelcontextprotocol.io/docs/2026-07-28/develop/build-with-agent-skills">Оригинал ↗</a>
+<a href="../../ru/08-build-with-agent-skills.md" download>Перевод .md</a><a href="../../original/08-build-with-agent-skills.md" download>Оригинал .md</a></div>
+</header><details class="mobile-toc"><summary>На этой странице</summary><a class="h2" href="#available-skills">Доступные навыки</a><a class="h2" href="#start-a-build">Как начать разработку</a><a class="h2" href="#deployment-paths">Варианты развёртывания</a><a class="h2" href="#next-steps">Следующие шаги</a><a class="h2" href="#questions">Вопросы для самопроверки</a></details><article class="article">
+<blockquote>
+<p>Используйте навыки агента, чтобы помогать помощникам по программированию с использованием искусственного интеллекта при проектировании и внедрении сервера MCP.</p>
+</blockquote>
+<p><a href="https://agentskills.io/home">Навыки агента</a> — это портативные наборы инструкций, которые дают помощникам по кодированию ИИ знания предметной области для выполнения определенной задачи. При разработке MCP они кодируют проектные решения (модель развертывания, шаблоны инструментов, аутентификация), чтобы ваш агент мог изучить ваш вариант использования и создать подходящий сервер.</p>
+<h2 id="available-skills">Доступные навыки</h2>
+<p>Справочный набор навыков разработки MCP доступен в виде <a href="https://github.com/anthropics/claude-plugins-official/tree/main/plugins/mcp-server-dev"><code>mcp-server-dev</code> плагина</a>.
+Предоставляет три композиторских навыка:</p>
+<table>
+<thead>
+<tr>
+<th>Навыки</th>
+<th>Цель</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>build-mcp-server</code></td>
+<td>Точка входа. Опрашивает вариант использования, выбирает модель развертывания и шаблон проектирования инструментов, направляет к специализированным навыкам.</td>
+</tr>
+<tr>
+<td><code>build-mcp-app</code></td>
+<td>Добавляет интерактивные виджеты пользовательского интерфейса (формы, средства выбора, информационные панели), отображаемые в чате.</td>
+</tr>
+<tr>
+<td><code>build-mcpb</code></td>
+<td>Упаковывает локальный сервер stdio со средой выполнения, чтобы пользователи могли установить его без Node или Python.</td>
+</tr>
+</tbody>
+</table>
+<p>Каждый навык включает в себя файл <code>SKILL.md</code> и папку <code>references/</code> со вспомогательными материалами (потоки аутентификации, шаблоны проектирования инструментов, шаблоны виджетов, схемы манифестов), которые агент читает по требованию. Файлы имеют открытый формат и работают с любым агентом, реализующим этот стандарт. Например, чтобы установить их в Claude
+Код:</p>
+<pre><code class="language-bash">/plugin marketplace add anthropics/claude-plugins-official
+/plugin install mcp-server-dev
+</code></pre>
+<p>Для других агентов проверьте свой каталог навыков или расширений или клонируйте <a href="https://github.com/anthropics/claude-plugins-official/tree/main/plugins/mcp-server-dev/skills">каталоги навыков</a>
+(<code>SKILL.md</code> плюс <code>references/</code>) в раздел навыков вашего агента.</p>
+<h2 id="start-a-build">Как начать разработку</h2>
+<p>Получив необходимые навыки, попросите своего агента помочь вам создать сервер MCP. Навык входа активируется при запросах на естественном языке, или вы можете вызвать его напрямую, используя синтаксис вызова навыка вашего агента.</p>
+<p>Навык выполняет короткую фазу открытия перед написанием любого кода. Ожидайте вопросов о:</p>
+<ul>
+<li>**Что связывает с ** — облачный API, локальный процесс, файловая система, аппаратное обеспечение</li>
+<li><strong>Кто будет использовать it</strong> — только вы, ваша команда или любой, кто его установит.</li>
+<li><strong>Action Surface size</strong> — несколько операций вместо упаковки большого API</li>
+<li><strong>Взаимодействие с пользователем</strong> — результаты в виде простого текста, структурированный ввод через
+<a href="https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation.md">выявление</a> или виджеты с расширенным пользовательским интерфейсом</li>
+<li><strong>Аутентификация во внешнем сервисе</strong> — ключи API, OAuth 2.0 или нет.</li>
+</ul>
+<p>Если ваше вступительное сообщение уже охватывает эти вопросы, агент переходит к рекомендациям.</p>
+<h2 id="deployment-paths">Варианты развёртывания</h2>
+<p>На основании открытия навык рекомендует один из четырех путей и лесов соответственно:</p>
+<p><strong>Удалённый сервер с транспортом <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http.md">Streamable HTTP</a></strong> — значение по умолчанию для всего, что оборачивает облачный API. Никаких сложностей при установке, одно развертывание обслуживает всех пользователей, а потоки OAuth работают правильно, поскольку сервер может обрабатывать перенаправления и хранилище токенов. Эталонный навык содержит заготовки для Cloudflare Workers и переносимых конфигураций на Express или FastMCP.</p>
+<p><strong><a href="https://modelcontextprotocol.io/extensions/apps/overview.md">MCP apps</a></strong> расширяет сервер с помощью интерактивных виджетов, отображаемых в чате, таких как средства выбора с возможностью поиска, диаграммы и интерактивные информационные панели. Навык передается <code>build-mcp-app</code>, когда ограничения плоской формы <a href="https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation.md">elicitation</a> не подходят.</p>
+<p><strong><a href="https://github.com/modelcontextprotocol/mcpb">MCP Bundles (MCPB)</a></strong> упаковывает локальный сервер вместе со средой его выполнения в один архив <code>.mcpb</code>, чтобы пользователи могли установить его без установки Node или Python. Используйте этот путь, когда сервер должен подключиться к компьютеру пользователя: чтение локальных файлов, управление настольными приложениями или общение со службами локального хоста. Навык передается <code>build-mcpb</code>.</p>
+<p><strong>Local <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio.md">stdio</a></strong> остается доступным для прототипирования с указанием пути обновления до MCPB, когда вы будете готовы к распространению.</p>
+<h2 id="next-steps">Следующие шаги</h2>
+<p>Когда агент создаст каркас сервера, уточните описания инструментов и обработку ошибок. Затем протестируйте и опубликуйте сервер:</p>
+<blockquote>
+<p><a href="https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector.md">Инспектор MCP</a></p>
+<p>Тестируйте инструменты, ресурсы и подсказки вашего сервера в интерактивном режиме.</p>
+</blockquote>
+<blockquote>
+<p><a href="06-connect-local-servers.html">Подключиться к клиенту</a></p>
+<p>Подключите свой сервер к клиенту MCP через локальную или удаленную настройку.</p>
+</blockquote>
+<blockquote>
+<p><a href="https://modelcontextprotocol.io/registry/quickstart.md">Опубликовать в реестре</a></p>
+<p>Сделайте свой сервер доступным для обнаружения в реестре MCP.</p>
+</blockquote>
+<p>Эта документация создана и размещена на <a href="https://mintlify.com">Mintlify</a>, платформе документации для разработчиков.</p>
+<h2 id="questions">Вопросы для самопроверки</h2>
+<ol>
+<li>На какие вопросы следует ответить до выбора способа развёртывания сервера?</li>
+<li>Как разделены обязанности <code>build-mcp-server</code>, <code>build-mcp-app</code> и <code>build-mcpb</code>?</li>
+<li>Какой вариант развёртывания стоит выбрать для общего облачного API, локального прототипа и устанавливаемой интеграции с файлами?</li>
+<li>Когда простой формы ввода становится недостаточно и полезен интерфейс MCP Apps?</li>
+</ol>
+</article>
+<nav class="pagination" aria-label="Соседние главы"><a href="07-connect-remote-servers.html"><small>← Предыдущая глава</small>Подключение удалённого сервера</a><a href="09-build-server.html"><small>Следующая глава →</small>Создание MCP-сервера</a></nav>
+<footer>Перевод документации Model Context Protocol · <a href="../index.html#sources">Об источниках</a></footer>
+</main>
+<aside class="toc"><nav aria-label="На этой странице"><p>На этой странице</p><a class="h2" href="#available-skills">Доступные навыки</a><a class="h2" href="#start-a-build">Как начать разработку</a><a class="h2" href="#deployment-paths">Варианты развёртывания</a><a class="h2" href="#next-steps">Следующие шаги</a><a class="h2" href="#questions">Вопросы для самопроверки</a></nav></aside>
+</div></body></html>

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Общие сведения о клиентах MCP · MCP на русском</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script defer src="../assets/reader.js"></script>
+</head><body>
+<a class="skip" href="#main">К содержанию</a>
+<header class="top"><a class="brand" href="../index.html"><span class="mark" aria-hidden="true">M</span><strong>MCP</strong><span>на русском</span></a>
+<span class="edition">Редакция 2026-07-28</span><button class="menu" type="button" aria-controls="chapters" aria-expanded="false">Главы</button></header>
+<div class="layout">
+<aside class="sidebar" id="chapters"><nav aria-label="Главы">
+<label class="filter"><span>Найти главу</span><input type="search" placeholder="Например, версии" data-filter></label>
+<p class="no-results" data-no-results hidden>Главы не найдены.</p><div class="nav-group"><p>Введение</p><a href="../chapters/01-intro.html"><span class="num">01</span>Что такое MCP?</a></div><div class="nav-group"><p>Как устроен MCP</p><a href="../chapters/02-architecture.html"><span class="num">02</span>Обзор архитектуры</a><a href="../chapters/03-server-concepts.html"><span class="num">03</span>Серверы MCP</a><a href="../chapters/04-client-concepts.html" aria-current="page"><span class="num">04</span>Клиенты MCP</a><a href="../chapters/05-versioning.html"><span class="num">05</span>Версии протокола</a></div><div class="nav-group"><p>Практика</p><a href="../chapters/06-connect-local-servers.html"><span class="num">06</span>Подключение локального сервера</a><a href="../chapters/07-connect-remote-servers.html"><span class="num">07</span>Подключение удалённого сервера</a><a href="../chapters/08-build-with-agent-skills.html"><span class="num">08</span>Разработка с навыками агентов</a><a href="../chapters/09-build-server.html"><span class="num">09</span>Создание MCP-сервера</a><a href="../chapters/10-build-client.html"><span class="num">10</span>Создание MCP-клиента</a></div>
+</nav></aside>
+<main id="main">
+<header class="chapter-head">
+<p class="crumb"><a href="../index.html">Содержание</a><span aria-hidden="true">/</span>Глава 04</p>
+<h1>Общие сведения о клиентах MCP</h1>
+<div class="source-links"><a href="https://modelcontextprotocol.io/docs/2026-07-28/learn/client-concepts">Оригинал ↗</a>
+<a href="../../ru/04-client-concepts.md" download>Перевод .md</a><a href="../../original/04-client-concepts.md" download>Оригинал .md</a></div>
+</header><details class="mobile-toc"><summary>На этой странице</summary><a class="h2" href="#core-client-features">Основные функции клиента</a><a class="h3" href="#elicitation">Запрос данных у пользователя (elicitation)</a><a class="h2" href="#deprecated-features">Устаревшие функции</a><a class="h2" href="#questions">Вопросы для самопроверки</a></details><article class="article">
+<p>Клиенты MCP создаются хост-приложениями для связи с конкретными серверами MCP. Хост-приложение, такое как Claude.ai или IDE, управляет общим пользовательским интерфейсом и координирует работу нескольких клиентов. Каждый клиент обрабатывает одну прямую связь с одним сервером.</p>
+<p>Важно понимать различие: <em>хост</em> — это приложение, с которым взаимодействуют пользователи, а <em>клиенты</em> — это компоненты уровня протокола, которые обеспечивают соединения с сервером.</p>
+<h2 id="core-client-features">Основные функции клиента</h2>
+<p>Помимо использования контекста, предоставляемого серверами, клиенты могут предоставлять серверам такие функции, как <a href="https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation.md">запрос данных у пользователя</a>. Это позволяет авторам серверов создавать более широкие возможности взаимодействия.</p>
+<h3 id="elicitation">Запрос данных у пользователя (elicitation)</h3>
+<p>Механизм запроса данных позволяет серверам запрашивать конкретную информацию у пользователей во время взаимодействия, создавая более динамичные и отзывчивые рабочие процессы. Например, сервер бронирования путешествий может запросить предпочтения пользователя в отношении мест в самолете, типа номера или его контактного номера для завершения бронирования.</p>
+<h4 id="overview">Обзор</h4>
+<p>Сбор данных предоставляет серверам структурированный способ сбора необходимой информации по запросу. Вместо того, чтобы требовать всю информацию заранее или отказывать в случае отсутствия данных, серверы могут приостанавливать свою работу, чтобы запросить определенные входные данные от пользователей. Это создает более гибкое взаимодействие, при котором серверы адаптируются к потребностям пользователей, а не следуют жестким шаблонам.</p>
+<p>Механизм запроса данных поддерживает два режима:</p>
+<ul>
+<li><strong>Режим формы</strong>: сервер просит клиента собрать структурированные данные от пользователя. Запрос включает схему, которую клиент использует для создания формы ввода и проверки ответа.</li>
+<li><strong>Режим URL</strong>: Сервер предоставляет пользователю URL-адрес для открытия. Взаимодействие происходит вне канала, и его данные никогда не проходят через клиент, что делает этот режим подходящим для конфиденциальных потоков, таких как ввод учетных данных или сторонняя авторизация OAuth.</li>
+</ul>
+<p>Запрос данных использует шаблону <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr.md">Множественные двусторонние запросы</a> (MRTR). Когда серверу требуется ввод данных пользователем при обработке запроса, такого как <code>tools/call</code>, он отвечает <code>InputRequiredResult</code>, поле <code>inputRequests</code> которого содержит один или несколько запросов <code>elicitation/create</code>. Клиент собирает входные данные и повторяет исходный запрос, присоединяя собранные <code>inputResponses</code> и возвращая все <code>requestState</code>, включенные сервером.</p>
+<p>Клиенты объявляют режимы, которые они поддерживают, в возможности <code>elicitation</code> каждого запроса, а серверы не должны использовать какой-либо другой режим. Пустой объект (<code>{}</code>) объявляет только режим формы, а <code>{ &quot;form&quot;: {}, &quot;url&quot;: {} }</code> — оба.</p>
+<p><strong>Поток сбора данных:</strong></p>
+<figure class="diagram"><img src="../assets/diagram-4.png" alt="Диаграмма из главы «Клиенты MCP»"><details><summary>Исходный код схемы</summary><pre><code class="language-mermaid">sequenceDiagram
+    participant User
+    participant Client
+    participant Server
+
+    Client-&gt;&gt;Server: tools/call (id: 1)
+    Note over Server: Server needs more information
+    Server--&gt;&gt;Client: InputRequiredResult with elicitation/create request
+
+    Note over Client,User: Human interaction
+    Client-&gt;&gt;User: Present elicitation UI
+    User--&gt;&gt;Client: Provide requested information
+
+    Note over Client,Server: Retry request with user input
+    Client-&gt;&gt;Server: tools/call (id: 2, inputResponses)
+
+    Note over Server: Continue processing with new information
+    Server--&gt;&gt;Client: Final result
+</code></pre></details></figure>
+<p>Этот поток обеспечивает динамический сбор информации. Серверы могут запрашивать определенные данные, когда это необходимо, пользователи предоставляют информацию через соответствующий пользовательский интерфейс, а серверы завершают повторный запрос с вновь полученным контекстом.</p>
+<p><strong>Пример запроса:</strong></p>
+<p>Следующие сообщения продолжают развитие <a href="03-server-concepts.html#the-complete-flow">сценария планирования поездки</a>. Клиент вызывает инструмент <code>bookVacation</code>:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 1,
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;bookVacation&quot;,
+    &quot;arguments&quot;: {
+      &quot;outboundFlight&quot;: &quot;EX101&quot;,
+      &quot;returnFlight&quot;: &quot;EX102&quot;,
+      &quot;hotelId&quot;: &quot;beachfront-hotel&quot;
+    },
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,
+      &quot;io.modelcontextprotocol/clientInfo&quot;: {
+        &quot;name&quot;: &quot;example-client&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      },
+      &quot;io.modelcontextprotocol/clientCapabilities&quot;: {
+        &quot;elicitation&quot;: {}
+      }
+    }
+  }
+}
+</code></pre>
+<p>Серверу необходимо, чтобы пользователь подтвердил бронирование, поэтому он отвечает <code>InputRequiredResult</code>. Его <code>resultType</code> из <code>&quot;input_required&quot;</code> указывает, что клиент должен предоставить дополнительные данные, прежде чем сервер сможет завершить запрос:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 1,
+  &quot;result&quot;: {
+    &quot;resultType&quot;: &quot;input_required&quot;,
+    &quot;inputRequests&quot;: {
+      &quot;bookingConfirmation&quot;: {
+        &quot;method&quot;: &quot;elicitation/create&quot;,
+        &quot;params&quot;: {
+          &quot;mode&quot;: &quot;form&quot;,
+          &quot;message&quot;: &quot;Please confirm your Barcelona vacation booking: flights June 15-22, beachfront hotel, total $3,000.&quot;,
+          &quot;requestedSchema&quot;: {
+            &quot;type&quot;: &quot;object&quot;,
+            &quot;properties&quot;: {
+              &quot;confirmBooking&quot;: {
+                &quot;type&quot;: &quot;boolean&quot;,
+                &quot;description&quot;: &quot;Confirm the booking (Flights + Hotel = $3,000)&quot;
+              },
+              &quot;seatPreference&quot;: {
+                &quot;type&quot;: &quot;string&quot;,
+                &quot;enum&quot;: [&quot;window&quot;, &quot;aisle&quot;, &quot;no preference&quot;],
+                &quot;description&quot;: &quot;Preferred seat type for flights&quot;
+              },
+              &quot;roomType&quot;: {
+                &quot;type&quot;: &quot;string&quot;,
+                &quot;enum&quot;: [&quot;sea view&quot;, &quot;city view&quot;, &quot;garden view&quot;],
+                &quot;description&quot;: &quot;Preferred room type at hotel&quot;
+              },
+              &quot;travelInsurance&quot;: {
+                &quot;type&quot;: &quot;boolean&quot;,
+                &quot;default&quot;: false,
+                &quot;description&quot;: &quot;Add travel insurance ($150)&quot;
+              }
+            },
+            &quot;required&quot;: [&quot;confirmBooking&quot;]
+          }
+        }
+      }
+    },
+    &quot;requestState&quot;: &quot;opaque-string-from-the-server&quot;,
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/serverInfo&quot;: {
+        &quot;name&quot;: &quot;travel-server&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      }
+    }
+  }
+}
+</code></pre>
+<p>После того, как пользователь заполнит форму, клиент повторяет вызов с новым <code>id</code>. При повторной попытке ответы пользователя передаются в формате <code>inputResponses</code> под тем же ключом <code>bookingConfirmation</code>, что и запрос сервера, и точное значение <code>requestState</code> из результата:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 2,
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;bookVacation&quot;,
+    &quot;arguments&quot;: {
+      &quot;outboundFlight&quot;: &quot;EX101&quot;,
+      &quot;returnFlight&quot;: &quot;EX102&quot;,
+      &quot;hotelId&quot;: &quot;beachfront-hotel&quot;
+    },
+    &quot;inputResponses&quot;: {
+      &quot;bookingConfirmation&quot;: {
+        &quot;action&quot;: &quot;accept&quot;,
+        &quot;content&quot;: {
+          &quot;confirmBooking&quot;: true,
+          &quot;seatPreference&quot;: &quot;window&quot;,
+          &quot;roomType&quot;: &quot;sea view&quot;,
+          &quot;travelInsurance&quot;: false
+        }
+      }
+    },
+    &quot;requestState&quot;: &quot;opaque-string-from-the-server&quot;,
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,
+      &quot;io.modelcontextprotocol/clientInfo&quot;: {
+        &quot;name&quot;: &quot;example-client&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      },
+      &quot;io.modelcontextprotocol/clientCapabilities&quot;: {
+        &quot;elicitation&quot;: {}
+      }
+    }
+  }
+}
+</code></pre>
+<p>Сервер завершает резервирование и возвращает <code>CallToolResult</code>. Его <code>resultType</code> или <code>&quot;complete&quot;</code> указывает, что запрос выполнен успешно:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 2,
+  &quot;result&quot;: {
+    &quot;resultType&quot;: &quot;complete&quot;,
+    &quot;content&quot;: [
+      {
+        &quot;type&quot;: &quot;text&quot;,
+        &quot;text&quot;: &quot;Booked flights EX101 and EX102 and a sea view room at the beachfront hotel.&quot;
+      }
+    ],
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/serverInfo&quot;: {
+        &quot;name&quot;: &quot;travel-server&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      }
+    }
+  }
+}
+</code></pre>
+<h4 id="example-holiday-booking-approval">Пример подтверждения бронирования поездки</h4>
+<p>Сервер бронирования путешествий демонстрирует силу сбора информации посредством окончательного процесса подтверждения бронирования. Когда пользователь выбрал свой идеальный тур в Барселону, серверу необходимо получить окончательное одобрение и все недостающие детали, прежде чем продолжить.</p>
+<p>Сервер получает подтверждение бронирования с помощью структурированного запроса, который включает в себя сводную информацию о поездке (рейсы в Барселону, 15–22 июня, отель на берегу моря, общая сумма 3000 долларов США) и поля для любых дополнительных предпочтений, таких как выбор места, тип номера или варианты туристической страховки.</p>
+<p>По мере выполнения бронирования сервер извлекает контактную информацию, необходимую для завершения бронирования. Он может запросить данные путешественника для бронирования авиабилетов, особые пожелания к отелю или контактную информацию для экстренных случаев.</p>
+<h4 id="user-interaction-model">Модель взаимодействия с пользователем</h4>
+<p>Взаимодействия по выявлению должны быть четкими, контекстуальными и уважать автономию пользователя:</p>
+<p><strong>Презентация запроса</strong>: Клиенты отображают запросы на получение информации с четким контекстом о том, какой сервер запрашивает, зачем нужна информация и как она будет использоваться. Сообщение запроса объясняет цель, а схема обеспечивает структуру и проверку.</p>
+<p><strong>Параметры ответа</strong>: Пользователи могут предоставить запрошенную информацию с помощью соответствующих элементов управления пользовательского интерфейса (текстовые поля, раскрывающиеся списки, флажки), явно отказать в ее предоставлении или отклонить запрос, не делая выбора. Они соответствуют действиям <code>accept</code>, <code>decline</code> и <code>cancel</code>. Клиенты проверяют ответы на соответствие предоставленной схеме, прежде чем возвращать их на серверы.</p>
+<p><strong>Обработка URL</strong>: в режиме URL-адреса клиенты показывают полный URL-адрес и собирают явное согласие перед его открытием и никогда автоматически не отправляют запрос по этому URL. Клиент только узнает, дал ли пользователь согласие. Само взаимодействие остается между пользователем и целевым сайтом.</p>
+<p><strong>Соображения конфиденциальности</strong>: Серверы не должны использовать режим формы для запроса конфиденциальной информации, такой как пароли, ключи API, токены доступа или платежные данные. Эти взаимодействия относятся к режиму URL-адреса, который сохраняет данные вне канала MCP, поэтому они никогда не проходят через клиент или контекст LLM. Клиенты предупреждают о подозрительных запросах и позволяют пользователям просматривать данные формы перед отправкой.</p>
+<h2 id="deprecated-features">Устаревшие функции</h2>
+<blockquote>
+<p><strong>Внимание</strong></p>
+<p>Корни (roots) и сэмплирование (sampling) <a href="https://modelcontextprotocol.io/specification/2026-07-28/deprecated.md">устарели</a> начиная с версии протокола <code>2026-07-28</code> и запланированы к удалению. Новые реализации должны использовать следующие альтернативы:</p>
+<ul>
+<li><strong>Roots</strong>: передача каталогов или файлов через параметры инструмента, URI ресурсов или конфигурацию сервера.</li>
+<li><strong>Sampling</strong>: прямая интеграция с API-интерфейсами поставщиков LLM. Протокол не определяет замену запроса завершения через клиент.</li>
+</ul>
+</blockquote>
+<p>Эта документация создана и размещена на <a href="https://mintlify.com">Mintlify</a>, платформе документации для разработчиков.</p>
+<h2 id="questions">Вопросы для самопроверки</h2>
+<ol>
+<li>В каких ситуациях серверу полезно использовать запрос данных у пользователя?</li>
+<li>Когда подходит форма, а когда нужен режим URL? Почему чувствительные данные следует вводить на внешней странице?</li>
+<li>Что должен сделать сервер, если для завершения вызова инструмента нужна дополнительная информация?</li>
+<li>Чем отличаются ответы <code>accept</code>, <code>decline</code> и <code>cancel</code> с точки зрения дальнейшего выполнения?</li>
+</ol>
+</article>
+<nav class="pagination" aria-label="Соседние главы"><a href="03-server-concepts.html"><small>← Предыдущая глава</small>Серверы MCP</a><a href="05-versioning.html"><small>Следующая глава →</small>Версии протокола</a></nav>
+<footer>Перевод документации Model Context Protocol · <a href="../index.html#sources">Об источниках</a></footer>
+</main>
+<aside class="toc"><nav aria-label="На этой странице"><p>На этой странице</p><a class="h2" href="#core-client-features">Основные функции клиента</a><a class="h3" href="#elicitation">Запрос данных у пользователя (elicitation)</a><a class="h2" href="#deprecated-features">Устаревшие функции</a><a class="h2" href="#questions">Вопросы для самопроверки</a></nav></aside>
+</div></body></html>

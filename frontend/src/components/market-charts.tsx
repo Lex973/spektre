@@ -1,8 +1,9 @@
 "use client";
 
+import { usePreferences } from "@/components/site-preferences";
 import { useId } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, Treemap, XAxis, YAxis } from "recharts";
-import { direction, money, percent, type Coin, type QuotePoint } from "@/lib/market";
+import { direction, type Coin, type QuotePoint } from "@/lib/market";
 
 export function Sparkline({ values, up, hero = false }: { values: number[]; up: boolean; hero?: boolean }) {
   const gradient = useId();
@@ -23,17 +24,18 @@ export function Sparkline({ values, up, hero = false }: { values: number[]; up: 
 }
 
 export function PriceChart({ points, days }: { points: QuotePoint[]; days: number }) {
+  const { t, money, locale, currency } = usePreferences();
   const gradient = useId();
-  const clock = new Intl.DateTimeFormat("ru-RU", days === 1 ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short" });
+  const clock = new Intl.DateTimeFormat(locale, days === 1 ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short" });
 
   return (
-    <div className="coin-plot" aria-label="График цены в долларах">
+    <div className="coin-plot" role="group" aria-label={`${t("График цены")} · ${currency}`}>
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <AreaChart data={points} margin={{ top: 14, right: 18, bottom: 6, left: 4 }}>
           <defs><linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--primary)" stopOpacity={0.32} /><stop offset="100%" stopColor="var(--primary)" stopOpacity={0} /></linearGradient></defs>
           <XAxis dataKey="timestamp" minTickGap={45} tickFormatter={(value) => clock.format(value)} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
           <YAxis orientation="right" width={73} domain={["auto", "auto"]} tickFormatter={(value) => money(value, true)} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
-          <Tooltip formatter={(value) => [money(Number(value)), "Цена"]} labelFormatter={(value) => clock.format(Number(value))} contentStyle={{ borderRadius: 6, borderColor: "var(--border)", backgroundColor: "var(--popover)", color: "var(--popover-foreground)" }} />
+          <Tooltip formatter={(value) => [money(Number(value)), t("Цена")]} labelFormatter={(value) => clock.format(Number(value))} contentStyle={{ borderRadius: 6, borderColor: "var(--border)", backgroundColor: "var(--popover)", color: "var(--popover-foreground)" }} />
           <Area dataKey="price" type="monotone" stroke="var(--primary)" strokeWidth={2} fill={`url(#${gradient})`} isAnimationActive={false} />
         </AreaChart>
       </ResponsiveContainer>
@@ -44,6 +46,7 @@ export function PriceChart({ points, days }: { points: QuotePoint[]; days: numbe
 type Tile = { x: number; y: number; width: number; height: number; depth: number; name?: string; id?: string; change?: number | null };
 
 function HeatTile({ x, y, width, height, depth, name, id, change = null }: Tile) {
+  const { percent } = usePreferences();
   if (depth !== 1 || !id || !name || width < 19 || height < 14) return null;
   const palette = { positive: ["var(--gain-surface)", "var(--gain)"], negative: ["var(--loss-surface)", "var(--loss)"], neutral: ["var(--muted)", "var(--muted-foreground)"] };
   const [fill, ink] = palette[direction(change)];
@@ -69,9 +72,10 @@ function HeatTile({ x, y, width, height, depth, name, id, change = null }: Tile)
 }
 
 export function MarketHeatmap({ coins }: { coins: Coin[] }) {
+  const { t } = usePreferences();
   const data = coins.filter((coin) => (coin.marketCap ?? 0) > 0).slice(0, 18)
     .map((coin) => ({ size: coin.marketCap ?? 0, name: coin.symbol, id: coin.id, change: coin.change }));
-  if (!data.length) return <p className="empty-state">Пока нет данных для карты.</p>;
+  if (!data.length) return <p className="empty-state">{t("Пока нет данных для карты.")}</p>;
 
   return (
     <div className="heat-plot">

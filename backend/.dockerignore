@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.git
+.idea
+node_modules
+vendor
+storage/logs/*.log
+storage/*.key
+storage/app/private/*
+storage/app/public/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/cache/data/*
+bootstrap/cache/*.php

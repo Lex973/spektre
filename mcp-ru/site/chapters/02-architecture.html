@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обзор архитектуры · MCP на русском</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script defer src="../assets/reader.js"></script>
+</head><body>
+<a class="skip" href="#main">К содержанию</a>
+<header class="top"><a class="brand" href="../index.html"><span class="mark" aria-hidden="true">M</span><strong>MCP</strong><span>на русском</span></a>
+<span class="edition">Редакция 2026-07-28</span><button class="menu" type="button" aria-controls="chapters" aria-expanded="false">Главы</button></header>
+<div class="layout">
+<aside class="sidebar" id="chapters"><nav aria-label="Главы">
+<label class="filter"><span>Найти главу</span><input type="search" placeholder="Например, версии" data-filter></label>
+<p class="no-results" data-no-results hidden>Главы не найдены.</p><div class="nav-group"><p>Введение</p><a href="../chapters/01-intro.html"><span class="num">01</span>Что такое MCP?</a></div><div class="nav-group"><p>Как устроен MCP</p><a href="../chapters/02-architecture.html" aria-current="page"><span class="num">02</span>Обзор архитектуры</a><a href="../chapters/03-server-concepts.html"><span class="num">03</span>Серверы MCP</a><a href="../chapters/04-client-concepts.html"><span class="num">04</span>Клиенты MCP</a><a href="../chapters/05-versioning.html"><span class="num">05</span>Версии протокола</a></div><div class="nav-group"><p>Практика</p><a href="../chapters/06-connect-local-servers.html"><span class="num">06</span>Подключение локального сервера</a><a href="../chapters/07-connect-remote-servers.html"><span class="num">07</span>Подключение удалённого сервера</a><a href="../chapters/08-build-with-agent-skills.html"><span class="num">08</span>Разработка с навыками агентов</a><a href="../chapters/09-build-server.html"><span class="num">09</span>Создание MCP-сервера</a><a href="../chapters/10-build-client.html"><span class="num">10</span>Создание MCP-клиента</a></div>
+</nav></aside>
+<main id="main">
+<header class="chapter-head">
+<p class="crumb"><a href="../index.html">Содержание</a><span aria-hidden="true">/</span>Глава 02</p>
+<h1>Обзор архитектуры</h1>
+<div class="source-links"><a href="https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture">Оригинал ↗</a>
+<a href="../../ru/02-architecture.md" download>Перевод .md</a><a href="../../original/02-architecture.md" download>Оригинал .md</a></div>
+</header><details class="mobile-toc"><summary>На этой странице</summary><a class="h2" href="#scope">Область применения</a><a class="h2" href="#concepts-of-mcp">Концепции MCP</a><a class="h3" href="#participants">Участники</a><a class="h3" href="#layers">Слои</a><a class="h3" href="#data-layer-protocol">Протокол уровня данных</a><a class="h2" href="#example">Пример</a><a class="h3" href="#data-layer-2">Уровень данных</a><a class="h2" href="#questions">Вопросы для самопроверки</a></details><article class="article">
+<p>В этом обзоре описаны <a href="#scope">область применения</a> и <a href="#concepts-of-mcp">основные понятия MCP</a>. В разделе с <a href="#example">примером</a> показано, как эти понятия работают на практике.</p>
+<p>SDK MCP берут на себя многие детали реализации. Поэтому разработчикам прежде всего пригодится <a href="#data-layer-protocol">протокол уровня данных</a>. В этом разделе объясняется, как серверы MCP предоставляют контекст ИИ-приложению.</p>
+<p>Подробные сведения о реализации см. в документации к вашему <a href="https://modelcontextprotocol.io/docs/2026-07-28/sdk.md">SDK для конкретного языка</a>.</p>
+<h2 id="scope">Область применения</h2>
+<p>Протокол контекста модели включает следующие проекты:</p>
+<ul>
+<li><a href="https://modelcontextprotocol.io/specification/latest.md">Спецификация MCP</a>: спецификация MCP, в которой изложены требования к реализации для клиентов и серверов.</li>
+<li><a href="https://modelcontextprotocol.io/docs/2026-07-28/sdk.md">MCP SDK</a>: SDK для различных языков программирования, реализующих MCP.</li>
+<li><strong>MCP Development Tools</strong>: инструменты для разработки серверов и клиентов MCP, включая <a href="https://github.com/modelcontextprotocol/inspector">MCP Inspector</a>.</li>
+<li><a href="https://github.com/modelcontextprotocol/servers">Реализации эталонного сервера MCP</a>: эталонные реализации серверов MCP.</li>
+</ul>
+<blockquote>
+<p><strong>Примечание</strong></p>
+<p>MCP фокусируется исключительно на протоколе обмена контекстом — он не определяет, как приложения ИИ используют LLM или управляют предоставленным контекстом.</p>
+</blockquote>
+<h2 id="concepts-of-mcp">Концепции MCP</h2>
+<h3 id="participants">Участники</h3>
+<p>MCP следует архитектуре клиент-сервер, в которой хост MCP — приложение AI, такое как <a href="https://www.anthropic.com/claude-code">Claude Code</a> или <a href="https://www.claude.ai/download">Claude Desktop</a> — устанавливает соединения с одним или несколькими серверами MCP. Хост MCP выполняет это путем создания одного клиента MCP для каждого сервера MCP. Каждый клиент MCP поддерживает выделенное соединение со своим соответствующим сервером MCP.</p>
+<p>Локальные серверы MCP, использующие транспорт STDIO, обычно обслуживают одного клиента MCP, тогда как удаленные серверы MCP, использующие транспорт Streamable HTTP, обычно обслуживают множество клиентов MCP.</p>
+<p>Ключевыми участниками архитектуры MCP являются:</p>
+<ul>
+<li><strong>MCP Host</strong>: приложение искусственного интеллекта, которое координирует и управляет одним или несколькими клиентами MCP.</li>
+<li><strong>MCP Client</strong>: компонент, который поддерживает соединение с сервером MCP и получает контекст от сервера MCP для использования хостом MCP.</li>
+<li><strong>MCP Server</strong>: программа, предоставляющая контекст клиентам MCP.</li>
+</ul>
+<p><strong>Например</strong>: Visual Studio Code выступает в качестве узла MCP. Когда код Visual Studio устанавливает соединение с сервером MCP, например <a href="https://docs.sentry.io/product/sentry-mcp/">сервером Sentry MCP</a>, среда выполнения кода Visual Studio создает экземпляр клиентского объекта MCP, который поддерживает соединение с сервером Sentry MCP.
+Когда код Visual Studio впоследствии подключается к другому серверу MCP, например, к <a href="https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem">серверу локальной файловой системы</a>, среда выполнения кода Visual Studio создает экземпляр дополнительного клиентского объекта MCP для поддержания этого соединения.</p>
+<figure class="diagram"><img src="../assets/diagram-2.png" alt="Диаграмма из главы «Обзор архитектуры»"><details><summary>Исходный код схемы</summary><pre><code class="language-mermaid">graph TB
+    subgraph &quot;MCP Host (AI Application)&quot;
+        Client1[&quot;MCP Client 1&quot;]
+        Client2[&quot;MCP Client 2&quot;]
+        Client3[&quot;MCP Client 3&quot;]
+        Client4[&quot;MCP Client 4&quot;]
+    end
+
+    ServerA[&quot;MCP Server A - Local&lt;br/&gt;(e.g. Filesystem)&quot;]
+    ServerB[&quot;MCP Server B - Local&lt;br/&gt;(e.g. Database)&quot;]
+    ServerC[&quot;MCP Server C - Remote&lt;br/&gt;(e.g. Sentry)&quot;]
+
+    Client1 ---|&quot;Dedicated&lt;br/&gt;connection&quot;| ServerA
+    Client2 ---|&quot;Dedicated&lt;br/&gt;connection&quot;| ServerB
+    Client3 ---|&quot;Dedicated&lt;br/&gt;connection&quot;| ServerC
+    Client4 ---|&quot;Dedicated&lt;br/&gt;connection&quot;| ServerC
+</code></pre></details></figure>
+<p>Обратите внимание, что <strong>MCP server</strong> относится к программе, которая обслуживает контекстные данные, независимо от того, где она выполняется. Серверы MCP могут выполняться локально или удаленно. Например, когда
+Claude Desktop запускает <a href="https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem">сервер файловой системы</a>, сервер работает локально на том же компьютере, поскольку он использует транспорт STDIO. Обычно его называют «локальным» сервером MCP. Официальный <a href="https://docs.sentry.io/product/sentry-mcp/">сервер Sentry MCP</a> работает на платформе Sentry и использует транспорт Streamable HTTP. Его обычно называют «удаленным» сервером MCP.</p>
+<h3 id="layers">Слои</h3>
+<p>MCP состоит из двух слоев:</p>
+<ul>
+<li><strong>Уровень данных</strong>: определяет протокол на основе JSON-RPC для связи клиент-сервер, включая обнаружение возможностей и версий, а также основные примитивы, такие как инструменты, ресурсы, подсказки и уведомления.</li>
+<li><strong>Транспортный уровень</strong>: определяет механизмы и каналы связи, которые обеспечивают обмен данными между клиентами и серверами, включая установление соединения для конкретного транспорта, формирование кадров сообщений и авторизацию.</li>
+</ul>
+<p>Концептуально уровень данных является внутренним уровнем, а транспортный уровень — внешним.</p>
+<h4 id="data-layer">Уровень данных</h4>
+<p>Уровень данных реализует протокол обмена на основе <a href="https://www.jsonrpc.org/">JSON-RPC 2.0</a>, который определяет структуру и семантику сообщения.
+Этот слой включает в себя:</p>
+<ul>
+<li><strong>Обнаружение возможностей</strong>: позволяет клиентам запрашивать поддерживаемые сервером версии протокола, возможности и идентификационные данные с помощью запроса <code>server/discover</code>.</li>
+<li><strong>Функции сервера</strong>: позволяет серверам предоставлять основные функции, включая инструменты для действий ИИ, ресурсы для контекстных данных и запросы шаблонов взаимодействия от клиента и к нему.</li>
+<li><strong>Особенности клиента</strong>: позволяет серверам получать вводимые данные от пользователя.</li>
+<li><strong>Вспомогательные возможности</strong>: поддерживает дополнительные возможности, такие как уведомления об обновлениях в реальном времени и отслеживание хода выполнения длительных операций.</li>
+</ul>
+<h4 id="transport-layer">Транспортный уровень</h4>
+<p>Транспортный уровень управляет каналами связи и аутентификацией между клиентами и серверами. Он управляет установлением соединения, формированием сообщений и безопасной связью между участниками MCP.</p>
+<p>MCP поддерживает два транспортных механизма:</p>
+<ul>
+<li><strong>Stdio Transport</strong>: использует стандартные потоки ввода-вывода для прямого взаимодействия между локальными процессами на одном компьютере, обеспечивая оптимальную производительность без каких-либо сетевых затрат.</li>
+<li><strong>Streamable HTTP Transport</strong>: использует HTTP POST для сообщений клиент-сервер с дополнительными событиями, отправленными сервером, для возможностей потоковой передачи. Этот транспорт обеспечивает связь с удаленным сервером и поддерживает стандартные методы аутентификации HTTP, включая токены Bearer, ключи API и настраиваемые заголовки. MCP рекомендует использовать OAuth для получения токенов аутентификации.</li>
+</ul>
+<p>Транспортный уровень абстрагирует детали связи от уровня протокола, обеспечивая использование одного и того же формата сообщений JSON-RPC 2.0 для всех транспортных механизмов.</p>
+<h3 id="data-layer-protocol">Протокол уровня данных</h3>
+<p>Основной частью MCP является определение схемы и семантики между клиентами MCP и серверами MCP. Разработчики, вероятно, найдут уровень данных — в частности, набор <a href="#primitives">примитивы</a> — самой интересной частью MCP. Это часть MCP, которая определяет способы, которыми разработчики могут обмениваться контекстом с серверов MCP на клиентов MCP.</p>
+<p>MCP использует <a href="https://www.jsonrpc.org/">JSON-RPC 2.0</a> в качестве базового протокола RPC. Клиенты отправляют запросы, а серверы отвечают на них. Серверы могут запрашивать входные данные от клиента с помощью шаблона <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr.md">Множественные двусторонние запросы</a>. Уведомления можно использовать, когда ответ не требуется.</p>
+<h4 id="statelessness-and-discovery">Работа без состояния и обнаружение возможностей</h4>
+<p>MCP — это протокол без сохранения состояния (каждый запрос содержит всю информацию, необходимую для его обработки, поэтому серверам не нужно восстанавливать сведения из предыдущих запросов). Каждый запрос содержит версию протокола и возможности (функции и операции, которые поддерживает клиент или сервер, такие как инструменты, ресурсы или подсказки), относящиеся к этому запросу, в поле <code>_meta</code>, поэтому сервер может обрабатывать каждый запрос самостоятельно. Клиенты также должны идентифицировать себя в том же поле, если это не настроено. Серверы объявляют о своих поддерживаемых версиях и возможностях посредством обязательного запроса <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/discover"><code>server/discover</code></a>, который клиенты могут отправлять перед любым другим запросом. Подробную информацию можно найти в <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/index.md#statelessness">спецификации</a>, а в <a href="#example">примере</a> показаны метаданные каждого запроса и последовательность обнаружения.</p>
+<h4 id="primitives">Примитивы</h4>
+<p>Примитивы MCP — это наиболее важная концепция MCP. Они определяют, что клиенты и серверы могут предложить друг другу. Эти примитивы определяют типы контекстной информации, которой можно делиться с приложениями ИИ, и диапазон действий, которые можно выполнять.</p>
+<p>MCP определяет три основных примитива, которые <em>серверы</em> могут предоставлять:</p>
+<ul>
+<li><strong>Инструменты</strong>: исполняемые функции, которые приложения ИИ могут вызывать для выполнения действий (например, файловых операций, вызовов API, запросов к базе данных).</li>
+<li><strong>Ресурсы</strong>: источники данных, которые предоставляют контекстную информацию приложениям ИИ (например, содержимое файлов, записи базы данных, ответы API).</li>
+<li><strong>Промпты</strong>: шаблоны многократного использования, помогающие структурировать взаимодействие с языковыми моделями (например, системные подсказки, несколько примеров для модели (few-shot)).</li>
+</ul>
+<p>Каждый примитивный тип имеет связанные методы для обнаружения (<code>*/list</code>), а также для извлечения (<code>resources/read</code>, <code>prompts/get</code>) или выполнения (<code>tools/call</code>).
+Клиенты MCP используют методы <code>*/list</code> для обнаружения доступных примитивов. Например, клиент может перечислить доступные инструменты (<code>tools/list</code>), предоставить их модели и выполнить те, которые вызывает модель (<code>tools/call</code>). Такая конструкция позволяет спискам быть динамичными.</p>
+<p>В качестве конкретного примера рассмотрим сервер MCP, который предоставляет контекст базы данных. Он может предоставлять инструменты для запросов к базе данных, ресурс, содержащий схему базы данных, а также приглашение, содержащее несколько примеров для взаимодействия с инструментами.</p>
+<p>Дополнительные сведения о серверных примитивах см. в <a href="03-server-concepts.html">концепции сервера</a>.</p>
+<p>MCP также определяет примитивы, которые <em>клиенты</em> могут предоставлять. Эти примитивы позволяют авторам серверов MCP создавать более широкие возможности взаимодействия.</p>
+<ul>
+<li><strong>Elicitation</strong>: позволяет серверам запрашивать дополнительную информацию у пользователей. Это полезно, когда авторы сервера хотят получить дополнительную информацию от пользователя или запросить подтверждение действия. Серверы запрашивают ввод пользователя с помощью метода <code>elicitation/create</code>.</li>
+</ul>
+<p>Запросы на получение информации доставляются с помощью шаблона <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr.md">Множественные двусторонние запросы</a>, описанного в <a href="04-client-concepts.html#elicitation">обзоре сбора данных</a>.</p>
+<p>Дополнительные сведения о клиентских примитивах см. в <a href="04-client-concepts.html">концепции клиента</a>.</p>
+<p>Корни и выборка, которые являются функциями клиента, а также ведение журнала протокола, которое является функцией сервера, <a href="https://modelcontextprotocol.io/specification/2026-07-28/deprecated.md">устарели</a>, начиная с версии протокола <code>2026-07-28</code>. Новые реализации должны использовать следующие альтернативы:</p>
+<ul>
+<li><strong>Roots</strong>: передача каталогов или файлов через параметры инструмента, URI ресурсов или конфигурацию сервера.</li>
+<li><strong>Sampling</strong>: прямая интеграция с API-интерфейсами поставщиков LLM. Протокол не определяет замену запроса завершения через клиент.</li>
+<li><strong>Logging</strong>: <a href="https://modelcontextprotocol.io/docs/2026-07-28/tools/debugging#implementing-logging">Войдите в <code>stderr</code></a> для серверов stdio или используйте <a href="https://opentelemetry.io/">OpenTelemetry</a>.</li>
+</ul>
+<p>Помимо примитивов сервера и клиента, протокол поддерживает дополнительные <a href="https://modelcontextprotocol.io/extensions/overview.md">расширения</a>, основанные на основном протоколе. Например, <a href="https://modelcontextprotocol.io/extensions/tasks/overview.md">расширение Tasks</a> позволяет серверам возвращать надежный дескриптор длительно выполняющихся запросов, поэтому клиенты могут опрашивать статус и получать результат позже.</p>
+<h4 id="notifications">Уведомления</h4>
+<p>Протокол поддерживает уведомления в реальном времени, позволяющие осуществлять динамические обновления между серверами и клиентами. Например, когда доступные инструменты сервера изменяются (например, когда становятся доступны новые функции или изменяются существующие инструменты), сервер может отправлять уведомления об обновлении инструментов, чтобы информировать подключенных клиентов об этих изменениях. Уведомления отправляются в виде уведомительных сообщений JSON-RPC 2.0 (без ожидания ответа). Уведомления об изменениях являются добровольными: клиент открывает долгоживущий поток <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions"><code>subscriptions/listen</code></a>, указывая типы уведомлений, которые он хочет получать, и сервер доставляет соответствующие уведомления в этом потоке.</p>
+<h2 id="example">Пример</h2>
+<h3 id="data-layer-2">Уровень данных</h3>
+<p>В этом разделе представлено пошаговое описание взаимодействия клиента и сервера MCP с упором на протокол уровня данных. Мы продемонстрируем обнаружение, работу инструментов и уведомления с использованием сообщений JSON-RPC 2.0.</p>
+<p><strong>1. Дискавери</strong></p>
+<p>Как описано в разделе <a href="#statelessness-and-discovery">безгражданство и обнаружение</a>), каждый запрос MCP содержит версию протокола и возможности клиента в поле <code>_meta</code>, и клиенты также должны указывать туда свои идентификационные данные. Клиент, который хочет узнать, что поддерживает сервер, прежде чем отправлять другие запросы, отправляет запрос <code>server/discover</code>, который должен реализовать каждый сервер. Ответ обнаружения обычно кэшируется, то есть его можно использовать повторно, поэтому поток обнаружения не нужно выполнять для каждого запроса.</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 1,
+  &quot;method&quot;: &quot;server/discover&quot;,
+  &quot;params&quot;: {
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,
+      &quot;io.modelcontextprotocol/clientInfo&quot;: {
+        &quot;name&quot;: &quot;example-client&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      },
+      &quot;io.modelcontextprotocol/clientCapabilities&quot;: {
+        &quot;elicitation&quot;: {}
+      }
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 1,
+  &quot;result&quot;: {
+    &quot;resultType&quot;: &quot;complete&quot;,
+    &quot;supportedVersions&quot;: [&quot;2026-07-28&quot;],
+    &quot;capabilities&quot;: {
+      &quot;tools&quot;: {
+        &quot;listChanged&quot;: true
+      },
+      &quot;resources&quot;: {}
+    },
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/serverInfo&quot;: {
+        &quot;name&quot;: &quot;example-server&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      }
+    },
+    &quot;ttlMs&quot;: 3600000,
+    &quot;cacheScope&quot;: &quot;public&quot;
+  }
+}
+</code></pre>
+<h4 id="understanding-the-discovery-exchange">Как устроен обмен при обнаружении сервера</h4>
+<p>Поля <code>_meta</code> и ответ обнаружения вместе служат нескольким целям:</p>
+<ol>
+<li>
+<p><strong>Выбор версии протокола</strong>: Поле <code>io.modelcontextprotocol/protocolVersion</code> объявляет версию, которую клиент говорит по этому запросу, а <code>supportedVersions</code> в ответе перечисляет версии, которые принимает сервер. Если сервер не поддерживает запрошенную версию, он отклоняет запрос с указанием <code>UnsupportedProtocolVersionError</code>, в котором перечислены версии, которые он поддерживает, и клиент повторяет попытку, используя взаимно поддерживаемую версию.</p>
+</li>
+<li>
+<p><strong>Capability Discovery</strong>: клиент объявляет свои возможности в <code>io.modelcontextprotocol/clientCapabilities</code> при каждом запросе, а сервер возвращает свой собственный объект <code>capabilities</code> из <code>server/discover</code>. Это сообщает каждой стороне, какие <a href="#primitives">примитивы</a> может обрабатывать другая сторона (инструменты, ресурсы, подсказки) и доступны ли изменения <a href="#notifications">notifications</a>], поэтому неподдерживаемые операции никогда не предпринимаются.</p>
+</li>
+<li>
+<p><strong>Identity Exchange</strong>: поле <code>io.modelcontextprotocol/clientInfo</code> в <code>_meta</code> запроса и поле <code>io.modelcontextprotocol/serverInfo</code> в <code>_meta</code> результата предоставляют информацию об идентификации и версии для отображения, ведения журнала и отладки.</p>
+</li>
+</ol>
+<p>В этом примере обмен демонстрирует, как объявляются возможности MCP:</p>
+<p><strong>Возможности клиента</strong>:</p>
+<ul>
+<li><code>&quot;elicitation&quot;: {}</code> — клиент заявляет, что может получать дополнительные данные от пользователя, когда сервер запрашивает их.</li>
+</ul>
+<p><strong>Возможности сервера</strong>:</p>
+<ul>
+<li><code>&quot;tools&quot;: {&quot;listChanged&quot;: true}</code> — сервер поддерживает примитив инструментов и может учитывать фильтр <code>toolsListChanged</code> в <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions"><code>subscriptions/listen</code></a>. Клиенты, запрашивающие этот фильтр, получают <code>notifications/tools/list_changed</code> при изменении списка инструментов.</li>
+<li><code>&quot;resources&quot;: {}</code> — сервер также поддерживает примитив ресурсов (может обрабатывать методы <code>resources/list</code> и <code>resources/read</code>)</li>
+</ul>
+<p>Вызов <code>server/discover</code> не является обязательным. Поскольку каждый запрос содержит одни и те же поля <code>_meta</code>, клиент может отправить любой запрос напрямую и обработать ошибку версии, если она вернется. Обнаружение — это удобный способ получить идентификационные данные, возможности и поддерживаемые версии сервера с помощью одного запроса.</p>
+<h4 id="how-this-works-in-ai-applications">Как это работает в приложениях искусственного интеллекта</h4>
+<p>Менеджер клиентов MCP приложения AI подключается к настроенным серверам и сохраняет обнаруженные ими возможности для дальнейшего использования. Приложение использует эту информацию, чтобы определить, какие серверы могут предоставлять определенные типы функций (инструменты, ресурсы, подсказки) и поддерживают ли они обновления в реальном времени. В Python SDK обнаружение происходит во время подключения клиента. Результаты затем доступны на клиентском объекте.</p>
+<pre><code class="language-python"># Pseudo Code
+async with Client(stdio_client(server_config)) as client:
+    if client.server_capabilities.tools:
+        app.register_mcp_server(client, supports_tools=True)
+    app.set_server_ready(client)
+</code></pre>
+<p><strong>2. Обнаружение инструментов (примитивы)</strong></p>
+<p>Клиент может обнаружить доступные инструменты, отправив запрос <code>tools/list</code>. Этот запрос является фундаментальным для механизма обнаружения инструментов MCP: он позволяет клиентам понять, какие инструменты доступны на сервере, прежде чем пытаться их использовать.</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 2,
+  &quot;method&quot;: &quot;tools/list&quot;,
+  &quot;params&quot;: {
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,
+      &quot;io.modelcontextprotocol/clientInfo&quot;: {
+        &quot;name&quot;: &quot;example-client&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      },
+      &quot;io.modelcontextprotocol/clientCapabilities&quot;: {
+        &quot;elicitation&quot;: {}
+      }
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 2,
+  &quot;result&quot;: {
+    &quot;resultType&quot;: &quot;complete&quot;,
+    &quot;tools&quot;: [
+      {
+        &quot;name&quot;: &quot;calculator_arithmetic&quot;,
+        &quot;title&quot;: &quot;Calculator&quot;,
+        &quot;description&quot;: &quot;Perform mathematical calculations including basic arithmetic, trigonometric functions, and algebraic operations&quot;,
+        &quot;inputSchema&quot;: {
+          &quot;type&quot;: &quot;object&quot;,
+          &quot;properties&quot;: {
+            &quot;expression&quot;: {
+              &quot;type&quot;: &quot;string&quot;,
+              &quot;description&quot;: &quot;Mathematical expression to evaluate (e.g., '2 + 3 * 4', 'sin(30)', 'sqrt(16)')&quot;
+            }
+          },
+          &quot;required&quot;: [&quot;expression&quot;]
+        }
+      },
+      {
+        &quot;name&quot;: &quot;weather_current&quot;,
+        &quot;title&quot;: &quot;Weather Information&quot;,
+        &quot;description&quot;: &quot;Get current weather information for any location worldwide&quot;,
+        &quot;inputSchema&quot;: {
+          &quot;type&quot;: &quot;object&quot;,
+          &quot;properties&quot;: {
+            &quot;location&quot;: {
+              &quot;type&quot;: &quot;string&quot;,
+              &quot;description&quot;: &quot;City name, address, or coordinates (latitude,longitude)&quot;
+            },
+            &quot;units&quot;: {
+              &quot;type&quot;: &quot;string&quot;,
+              &quot;enum&quot;: [&quot;metric&quot;, &quot;imperial&quot;, &quot;kelvin&quot;],
+              &quot;description&quot;: &quot;Temperature units to use in response&quot;,
+              &quot;default&quot;: &quot;metric&quot;
+            }
+          },
+          &quot;required&quot;: [&quot;location&quot;]
+        }
+      }
+    ],
+    &quot;ttlMs&quot;: 300000,
+    &quot;cacheScope&quot;: &quot;public&quot;,
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/serverInfo&quot;: {
+        &quot;name&quot;: &quot;example-server&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      }
+    }
+  }
+}
+</code></pre>
+<h4 id="understanding-the-tool-discovery-request">Понимание запроса на обнаружение инструмента</h4>
+<p>Запрос <code>tools/list</code> не требует никаких параметров, кроме стандартных полей <code>_meta</code>, которые сопровождают каждый запрос MCP. Он также принимает необязательный параметр <code>cursor</code> для <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/pagination.md">разбивки на страницы</a>, который в приведенном выше примере опущен.</p>
+<h4 id="understanding-the-tool-discovery-response">Понимание ответа на обнаружение инструмента</h4>
+<p>Ответ содержит массив <code>tools</code>, содержащий подробные метаданные о каждом доступном инструменте. Эта структура на основе массива позволяет серверам одновременно предоставлять несколько инструментов, сохраняя при этом четкие границы между различными функциями.</p>
+<p>Каждый объект инструмента в ответе включает несколько ключевых полей:</p>
+<ul>
+<li><strong><code>name</code></strong>: уникальный идентификатор инструмента в пространстве имен сервера. Он служит первичным ключом для выполнения инструмента и должен следовать четкому шаблону именования (например, <code>calculator_arithmetic</code>, а не просто <code>calculate</code>).</li>
+<li><strong><code>title</code></strong>: удобочитаемое отображаемое имя инструмента, которое клиенты могут показывать пользователям.</li>
+<li><strong><code>description</code></strong>: Подробное объяснение того, что делает этот инструмент и когда его использовать.</li>
+<li><strong><code>inputSchema</code></strong>: схема JSON, которая определяет ожидаемые входные параметры, обеспечивает проверку типов и предоставляет четкую документацию по обязательным и необязательным параметрам.</li>
+</ul>
+<p>Результат помечен как <code>&quot;resultType&quot;: &quot;complete&quot;</code> и содержит два поля кэширования. <code>ttlMs</code> — это подсказка об обновлении в миллисекундах, поэтому этот список инструментов можно кэшировать на пять минут. <code>cacheScope</code> указывает, кто может повторно использовать ответ. <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching.md">Утилита кэширования</a> спецификации определяет полные правила.</p>
+<h4 id="how-this-works-in-ai-applications-2">Как это работает в приложениях искусственного интеллекта</h4>
+<p>Приложение AI извлекает доступные инструменты со всех подключенных серверов MCP и объединяет их в единый реестр инструментов, к которому имеет доступ языковая модель. Это позволяет LLM понять, какие действия он может выполнять, и автоматически генерирует соответствующие вызовы инструментов во время разговоров.</p>
+<pre><code class="language-python"># Pseudo-code using MCP Python SDK patterns
+available_tools = []
+for client in app.mcp_clients():
+    tools_response = await client.list_tools()
+    available_tools.extend(tools_response.tools)
+conversation.register_available_tools(available_tools)
+</code></pre>
+<p>Клиенты, объединяющие множество серверов, могут использовать <a href="https://modelcontextprotocol.io/docs/2026-07-28/develop/clients/client-best-practices.md#progressive-tool-discovery">прогрессивное обнаружение инструментов</a> вместо того, чтобы загружать каждый инструмент заранее.</p>
+<p><strong>3. Выполнение инструмента (примитивы)</strong></p>
+<p>Теперь клиент может запускать инструмент, используя метод <code>tools/call</code>. Это демонстрирует, как примитивы MCP используются на практике: после обнаружения доступных инструментов клиент может вызывать их с соответствующими аргументами.</p>
+<h4 id="understanding-the-tool-execution-request">Понимание запроса на выполнение инструмента</h4>
+<p>Запрос <code>tools/call</code> имеет структурированный формат, который обеспечивает безопасность типов и четкую связь между клиентом и сервером. Обратите внимание, что мы используем правильное имя инструмента из ответа на обнаружение (<code>weather_current</code>), а не упрощенное имя:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 3,
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;weather_current&quot;,
+    &quot;arguments&quot;: {
+      &quot;location&quot;: &quot;San Francisco&quot;,
+      &quot;units&quot;: &quot;imperial&quot;
+    },
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,
+      &quot;io.modelcontextprotocol/clientInfo&quot;: {
+        &quot;name&quot;: &quot;example-client&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      },
+      &quot;io.modelcontextprotocol/clientCapabilities&quot;: {
+        &quot;elicitation&quot;: {}
+      }
+    }
+  }
+}
+</code></pre>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 3,
+  &quot;result&quot;: {
+    &quot;resultType&quot;: &quot;complete&quot;,
+    &quot;content&quot;: [
+      {
+        &quot;type&quot;: &quot;text&quot;,
+        &quot;text&quot;: &quot;Current weather in San Francisco: 68°F, partly cloudy with light winds from the west at 8 mph. Humidity: 65%&quot;
+      }
+    ],
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/serverInfo&quot;: {
+        &quot;name&quot;: &quot;example-server&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      }
+    }
+  }
+}
+</code></pre>
+<h4 id="key-elements-of-tool-execution">Ключевые элементы вызова инструмента</h4>
+<p>Структура запроса включает в себя несколько важных компонентов:</p>
+<ol>
+<li>
+<p><strong><code>name</code></strong>: должно точно соответствовать имени инструмента из ответа на обнаружение (<code>weather_current</code>). Это гарантирует, что сервер сможет правильно определить, какой инструмент следует запустить.</p>
+</li>
+<li>
+<p><strong><code>arguments</code></strong>: Содержит входные параметры, определенные в <code>inputSchema</code> инструмента. В этом примере:</p>
+<ul>
+<li><code>location</code>: &quot;Сан-Франциско&quot; (обязательный параметр)</li>
+<li><code>units</code>: «британский» (необязательный параметр, по умолчанию «метрический», если не указан)</li>
+</ul>
+</li>
+<li>
+<p><strong><code>_meta</code></strong>: Содержит стандартные поля для каждого запроса: версию протокола и возможности клиента, которые должен включать каждый запрос MCP, а также идентификатор клиента, который клиенты должны включать, если это не настроено.</p>
+</li>
+<li>
+<p><strong>JSON-RPC Structure</strong>: использует стандартный формат JSON-RPC 2.0 с уникальным <code>id</code> для корреляции запроса и ответа.</p>
+</li>
+</ol>
+<h4 id="understanding-the-tool-execution-response">Что содержит ответ на вызов инструмента</h4>
+<p>В ответе демонстрируется гибкая система контента MCP:</p>
+<ol>
+<li>
+<p><strong><code>content</code> Array</strong>: ответы инструмента возвращают массив объектов контента, что позволяет создавать богатые многоформатные ответы (текст, изображения, ресурсы и т. д.).</p>
+</li>
+<li>
+<p><strong>Типы контента</strong>: Каждый объект контента имеет поле <code>type</code>. В этом примере <code>&quot;type&quot;: &quot;text&quot;</code> обозначает <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools.md#text-content">текстовое содержимое</a>. Результаты инструмента также могут содержать <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools.md#image-content">изображения</a> (<code>image</code>), <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools.md#audio-content">аудио</a> (<code>audio</code>), <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools.md#resource-links">ссылки на ресурсы</a> (<code>resource_link</code>) и <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools.md#embedded-resources">встроенные ресурсы</a> (<code>resource</code>). Не каждая модель поддерживает все эти типы, поэтому клиентам может потребоваться обрабатывать контент, который не поддерживается их моделью.</p>
+</li>
+<li>
+<p><strong>Структурированный контент</strong> (необязательно): инструменты также могут возвращать <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools.md#structured-content">структурированный контент</a>, значение JSON в поле <code>structuredContent</code> результата. Инструмент в этом примере возвращает только текст.</p>
+</li>
+</ol>
+<p>Этот шаблон выполнения позволяет приложениям ИИ динамически вызывать функциональные возможности сервера и получать ответы, которые можно интегрировать в диалоги с языковыми моделями.</p>
+<h4 id="how-this-works-in-ai-applications-3">Как это работает в приложениях искусственного интеллекта</h4>
+<p>Когда языковая модель решает использовать инструмент во время диалога, приложение AI перехватывает вызов инструмента, направляет его на соответствующий сервер MCP, выполняет его и возвращает результаты обратно в LLM как часть потока диалога. Это позволяет LLM получать доступ к данным в реальном времени и выполнять действия во внешнем мире.</p>
+<pre><code class="language-python"># Pseudo-code for AI application tool execution
+async def handle_tool_call(conversation, tool_name, arguments):
+    client = app.find_mcp_client_for_tool(tool_name)
+    result = await client.call_tool(tool_name, arguments)
+    conversation.add_tool_result(result.content)
+</code></pre>
+<p><strong>4. Обновления в реальном времени (уведомления)</strong></p>
+<p>MCP поддерживает уведомления в реальном времени, которые позволяют серверам информировать клиентов об изменениях без их опроса. Здесь демонстрируется система уведомлений — ключевая функция, обеспечивающая синхронизацию и оперативность клиентов.</p>
+<h4 id="subscribing-to-changes">Подписка на изменения</h4>
+<p>Уведомления об изменениях являются добровольными. Чтобы их получить, клиент открывает долгоживущий поток уведомлений, отправляя запрос <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions"><code>subscriptions/listen</code></a> с фильтром <code>notifications</code>, указывая нужные ему типы событий. Здесь клиент просит изменить список инструментов:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 4,
+  &quot;method&quot;: &quot;subscriptions/listen&quot;,
+  &quot;params&quot;: {
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,
+      &quot;io.modelcontextprotocol/clientInfo&quot;: {
+        &quot;name&quot;: &quot;example-client&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      },
+      &quot;io.modelcontextprotocol/clientCapabilities&quot;: {
+        &quot;elicitation&quot;: {}
+      }
+    },
+    &quot;notifications&quot;: {
+      &quot;toolsListChanged&quot;: true
+    }
+  }
+}
+</code></pre>
+<p>Каждый клиентский запрос содержит поля <code>io.modelcontextprotocol/protocolVersion</code> и <code>io.modelcontextprotocol/clientCapabilities</code> в <code>_meta</code>, а обычно также и <code>io.modelcontextprotocol/clientInfo</code>, поэтому сервер может идентифицировать клиента, не полагаясь на состояние соединения.</p>
+<p>Сервер подтверждает подписку с помощью <code>notifications/subscriptions/acknowledged</code>, которое является первым сообщением, содержащим идентификатор этой подписки в <code>_meta</code> (до этого сервер не отправляет никаких других уведомлений об этой подписке). Его поле <code>notifications</code> отражает подмножество запрошенного фильтра, который сервер согласился соблюдать, при этом неподдерживаемые типы уведомлений опущены:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;method&quot;: &quot;notifications/subscriptions/acknowledged&quot;,
+  &quot;params&quot;: {
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/subscriptionId&quot;: 4
+    },
+    &quot;notifications&quot;: {
+      &quot;toolsListChanged&quot;: true
+    }
+  }
+}
+</code></pre>
+<h4 id="understanding-tool-list-change-notifications">Общие сведения об уведомлениях об изменении списка инструментов</h4>
+<p>После подтверждения, когда доступные инструменты сервера изменяются (например, когда становятся доступны новые функции, изменяются существующие инструменты или инструменты становятся временно недоступными), сервер доставляет уведомление в этом потоке:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;method&quot;: &quot;notifications/tools/list_changed&quot;,
+  &quot;params&quot;: {
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/subscriptionId&quot;: 4
+    }
+  }
+}
+</code></pre>
+<h4 id="key-features-of-mcp-notifications">Ключевые особенности уведомлений MCP</h4>
+<ol>
+<li>
+<p><strong>Ответ не требуется</strong>: Обратите внимание, что в уведомлении нет поля <code>id</code>. Это соответствует семантике уведомлений JSON-RPC 2.0, при которой ответ не ожидается и не отправляется.</p>
+</li>
+<li>
+<p><strong>Opt-In Based</strong>: это уведомление отправляется только клиентам, которые запросили <code>&quot;toolsListChanged&quot;: true</code> в своем фильтре <code>subscriptions/listen</code>, и доступно только с серверов, которые объявили <code>&quot;listChanged&quot;: true</code> в своих инструментах (как показано на шаге 1).</p>
+</li>
+<li>
+<p><strong>Subscription-ID Tagged</strong>: каждое уведомление в потоке содержит <code>io.modelcontextprotocol/subscriptionId</code> в <code>_meta</code>. Значением является идентификатор JSON-RPC запроса <code>subscriptions/listen</code>, открывшего поток (<code>4</code> в этом примере), поэтому клиенты могут сопоставлять каждое уведомление с подпиской, которая его создала.</p>
+</li>
+<li>
+<p><strong>Event-Driven</strong>: сервер решает, когда отправлять уведомления на основе изменений внутреннего состояния, что делает соединения MCP динамичными и отзывчивыми.</p>
+</li>
+<li>
+<p><strong>Best Effort</strong>: нет никаких гарантий, что каждое уведомление будет отправлено или получено, особенно при повторном подключении транспорта. Клиентам также следует полагаться на опросы, чтобы сохранить актуальность результатов.</p>
+</li>
+</ol>
+<h4 id="client-response-to-notifications">Ответ клиента на уведомления</h4>
+<p>После получения этого уведомления клиент обычно реагирует запросом обновленного списка инструментов. Это создает цикл обновления, который поддерживает актуальность понимания клиентом доступных инструментов:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 5,
+  &quot;method&quot;: &quot;tools/list&quot;,
+  &quot;params&quot;: {
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,
+      &quot;io.modelcontextprotocol/clientInfo&quot;: {
+        &quot;name&quot;: &quot;example-client&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      },
+      &quot;io.modelcontextprotocol/clientCapabilities&quot;: {
+        &quot;elicitation&quot;: {}
+      }
+    }
+  }
+}
+</code></pre>
+<h4 id="why-notifications-matter">Почему уведомления важны</h4>
+<p>Эта система уведомлений имеет решающее значение по нескольким причинам:</p>
+<ol>
+<li><strong>Динамические среды</strong>: инструменты могут появляться и исчезать в зависимости от состояния сервера, внешних зависимостей или разрешений пользователя.</li>
+<li><strong>Efficiency</strong>: клиенты уведомляются о появлении обновлений, поэтому они могут проводить опросы реже.</li>
+<li><strong>Consistency</strong>: помогает клиентам поддерживать актуальность представления о доступных возможностях сервера.</li>
+<li><strong>Совместная работа в режиме реального времени</strong>: обеспечивает быстрое реагирование приложений искусственного интеллекта, которые могут адаптироваться к меняющимся контекстам.</li>
+</ol>
+<p>Этот шаблон уведомлений выходит за рамки инструментов и включает в себя другие примитивы MCP, обеспечивая комплексную синхронизацию в реальном времени между клиентами и серверами.</p>
+<h4 id="how-this-works-in-ai-applications-4">Как это работает в приложениях искусственного интеллекта</h4>
+<p>Приложение искусственного интеллекта сохраняет открытым поток уведомлений об изменениях, которые его интересуют. Когда он прибывает, он немедленно обновляет свой реестр инструментов и обновляет доступные возможности LLM. Это гарантирует, что текущие обсуждения всегда будут иметь доступ к самому последнему набору инструментов, а LLM может динамически адаптироваться к новым функциям по мере их появления.</p>
+<pre><code class="language-python"># Pseudo-code for AI application notification handling
+async def follow_tool_changes(client):
+    async with client.listen(tools_list_changed=True) as sub:
+        async for _event in sub:
+            tools_response = await client.list_tools()
+            app.update_available_tools(client, tools_response.tools)
+            if app.conversation.is_active():
+                app.conversation.notify_llm_of_new_capabilities()
+</code></pre>
+<p>Эта документация создана и размещена на <a href="https://mintlify.com">Mintlify</a>, платформе документации для разработчиков.</p>
+<h2 id="questions">Вопросы для самопроверки</h2>
+<ol>
+<li>Как распределяются роли между хостом, клиентом и сервером MCP? Сколько клиентов создаст хост для трёх серверов?</li>
+<li>Что относится к уровню данных, а что к транспортному уровню? Какую роль на уровне данных играет JSON-RPC?</li>
+<li>В каких ситуациях клиенту нужны <code>server/discover</code>, <code>tools/list</code> и <code>tools/call</code>?</li>
+<li>Что получает клиент при изменении списка инструментов и каким запросом он может обновить его?</li>
+<li>Зачем серверу получать сведения о версии и возможностях клиента из каждого запроса?</li>
+</ol>
+</article>
+<nav class="pagination" aria-label="Соседние главы"><a href="01-intro.html"><small>← Предыдущая глава</small>Что такое MCP?</a><a href="03-server-concepts.html"><small>Следующая глава →</small>Серверы MCP</a></nav>
+<footer>Перевод документации Model Context Protocol · <a href="../index.html#sources">Об источниках</a></footer>
+</main>
+<aside class="toc"><nav aria-label="На этой странице"><p>На этой странице</p><a class="h2" href="#scope">Область применения</a><a class="h2" href="#concepts-of-mcp">Концепции MCP</a><a class="h3" href="#participants">Участники</a><a class="h3" href="#layers">Слои</a><a class="h3" href="#data-layer-protocol">Протокол уровня данных</a><a class="h2" href="#example">Пример</a><a class="h3" href="#data-layer-2">Уровень данных</a><a class="h2" href="#questions">Вопросы для самопроверки</a></nav></aside>
+</div></body></html>

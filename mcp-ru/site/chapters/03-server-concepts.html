@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Общие сведения о серверах MCP · MCP на русском</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script defer src="../assets/reader.js"></script>
+</head><body>
+<a class="skip" href="#main">К содержанию</a>
+<header class="top"><a class="brand" href="../index.html"><span class="mark" aria-hidden="true">M</span><strong>MCP</strong><span>на русском</span></a>
+<span class="edition">Редакция 2026-07-28</span><button class="menu" type="button" aria-controls="chapters" aria-expanded="false">Главы</button></header>
+<div class="layout">
+<aside class="sidebar" id="chapters"><nav aria-label="Главы">
+<label class="filter"><span>Найти главу</span><input type="search" placeholder="Например, версии" data-filter></label>
+<p class="no-results" data-no-results hidden>Главы не найдены.</p><div class="nav-group"><p>Введение</p><a href="../chapters/01-intro.html"><span class="num">01</span>Что такое MCP?</a></div><div class="nav-group"><p>Как устроен MCP</p><a href="../chapters/02-architecture.html"><span class="num">02</span>Обзор архитектуры</a><a href="../chapters/03-server-concepts.html" aria-current="page"><span class="num">03</span>Серверы MCP</a><a href="../chapters/04-client-concepts.html"><span class="num">04</span>Клиенты MCP</a><a href="../chapters/05-versioning.html"><span class="num">05</span>Версии протокола</a></div><div class="nav-group"><p>Практика</p><a href="../chapters/06-connect-local-servers.html"><span class="num">06</span>Подключение локального сервера</a><a href="../chapters/07-connect-remote-servers.html"><span class="num">07</span>Подключение удалённого сервера</a><a href="../chapters/08-build-with-agent-skills.html"><span class="num">08</span>Разработка с навыками агентов</a><a href="../chapters/09-build-server.html"><span class="num">09</span>Создание MCP-сервера</a><a href="../chapters/10-build-client.html"><span class="num">10</span>Создание MCP-клиента</a></div>
+</nav></aside>
+<main id="main">
+<header class="chapter-head">
+<p class="crumb"><a href="../index.html">Содержание</a><span aria-hidden="true">/</span>Глава 03</p>
+<h1>Общие сведения о серверах MCP</h1>
+<div class="source-links"><a href="https://modelcontextprotocol.io/docs/2026-07-28/learn/server-concepts">Оригинал ↗</a>
+<a href="../../ru/03-server-concepts.md" download>Перевод .md</a><a href="../../original/03-server-concepts.md" download>Оригинал .md</a></div>
+</header><details class="mobile-toc"><summary>На этой странице</summary><a class="h2" href="#core-server-features">Основные возможности сервера</a><a class="h3" href="#tools">Инструменты</a><a class="h3" href="#resources">Ресурсы</a><a class="h3" href="#prompts">Промпты</a><a class="h2" href="#bringing-servers-together">Объединение серверов</a><a class="h3" href="#example-multi-server-travel-planning">Пример: планирование командировок с использованием нескольких серверов</a><a class="h2" href="#questions">Вопросы для самопроверки</a></details><article class="article">
+<p>Серверы MCP — это программы, которые предоставляют приложениям искусственного интеллекта определенные возможности через интерфейсы стандартизированных протоколов.</p>
+<p>Общие примеры включают серверы файловой системы для доступа к документам, серверы баз данных для запросов данных, серверы GitHub для управления кодом, серверы Slack для командного общения и серверы календаря для планирования.</p>
+<h2 id="core-server-features">Основные возможности сервера</h2>
+<p>Серверы обеспечивают функциональность посредством трех строительных блоков:</p>
+<table>
+<thead>
+<tr>
+<th>Функция</th>
+<th>Объяснение</th>
+<th>Примеры</th>
+<th>Кто управляет этим</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tools</strong></td>
+<td>Функции, которые ваш LLM может активно вызывать и решает, когда их использовать на основе запросов пользователей. Инструменты могут писать в базы данных, вызывать внешние API, изменять файлы или запускать другую логику.</td>
+<td>Поиск рейсов Отправить сообщение Создать календарь событий</td>
+<td>Модель</td>
+</tr>
+<tr>
+<td><strong>Resources</strong></td>
+<td>Пассивные источники данных, которые обеспечивают доступ только для чтения к информации для контекста, такой как содержимое файла, схемы базы данных или документация API.</td>
+<td>Получение документов Доступ к базам знаний Чтение календарей</td>
+<td>Приложение</td>
+</tr>
+<tr>
+<td><strong>Prompts</strong></td>
+<td>Предварительно созданные шаблоны инструкций, которые сообщают модели о необходимости работы с конкретными инструментами и ресурсами.</td>
+<td>Планировать отпуск Подвести итоги моих встреч Написать электронное письмо</td>
+<td>Пользователь</td>
+</tr>
+</tbody>
+</table>
+<p>Мы воспользуемся гипотетическим сценарием, чтобы продемонстрировать роль каждой из этих функций и показать, как они могут работать вместе. Примеры с полем <code>jsonrpc</code> — полные сообщения, остальные — отрывки.</p>
+<p>Каждый запрос содержит <a href="02-architecture.html#statelessness-and-discovery">версию протокола и возможности клиента</a> в <code>_meta</code>, и каждый результат имеет <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/index#responses"><code>resultType</code></a>.</p>
+<h3 id="tools">Инструменты</h3>
+<p>Инструменты позволяют моделям ИИ выполнять действия. Каждый инструмент определяет конкретную операцию с типизированными входными и выходными данными. Модель запрашивает выполнение инструмента на основе контекста.</p>
+<h4 id="how-tools-work">Как работают инструменты</h4>
+<p>Инструменты — это определяемые схемой интерфейсы, которые могут вызывать LLM. MCP использует схему JSON для проверки. Каждый инструмент выполняет одну операцию с четко определенными входами и выходами. Перед выполнением инструментов может потребоваться согласие пользователя, что помогает пользователям сохранять контроль над действиями, выполняемыми моделью.</p>
+<p><strong>Операции протокола:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Цель</th>
+<th>Возвращает</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tools/list</code></td>
+<td>Откройте для себя доступные инструменты</td>
+<td>Массив определений инструментов со схемами</td>
+</tr>
+<tr>
+<td><code>tools/call</code></td>
+<td>Выполнение определенного инструмента</td>
+<td>Результат выполнения инструмента</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Пример определения инструмента, возвращенный <code>tools/list</code>:</strong></p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;searchFlights&quot;,
+  &quot;title&quot;: &quot;Search Flights&quot;,
+  &quot;description&quot;: &quot;Search for available flights&quot;,
+  &quot;inputSchema&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+      &quot;origin&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;description&quot;: &quot;Departure city&quot; },
+      &quot;destination&quot;: { &quot;type&quot;: &quot;string&quot;, &quot;description&quot;: &quot;Arrival city&quot; },
+      &quot;date&quot;: {
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;format&quot;: &quot;date&quot;,
+        &quot;description&quot;: &quot;Travel date&quot;
+      }
+    },
+    &quot;required&quot;: [&quot;origin&quot;, &quot;destination&quot;, &quot;date&quot;]
+  },
+  &quot;outputSchema&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+      &quot;flights&quot;: {
+        &quot;type&quot;: &quot;array&quot;,
+        &quot;items&quot;: {
+          &quot;type&quot;: &quot;object&quot;,
+          &quot;properties&quot;: {
+            &quot;flightNumber&quot;: { &quot;type&quot;: &quot;string&quot; },
+            &quot;priceUsd&quot;: { &quot;type&quot;: &quot;number&quot; }
+          },
+          &quot;required&quot;: [&quot;flightNumber&quot;, &quot;priceUsd&quot;]
+        }
+      }
+    },
+    &quot;required&quot;: [&quot;flights&quot;]
+  }
+}
+</code></pre>
+<h4 id="example-travel-booking">Пример: бронирование поездок</h4>
+<p>Инструменты позволяют приложениям искусственного интеллекта выполнять действия от имени пользователей. В сценарии планирования поездки приложение искусственного интеллекта может использовать несколько инструментов, чтобы помочь забронировать отпуск:</p>
+<p><strong>Поиск рейсов</strong></p>
+<p>Запрашивает несколько авиакомпаний и возвращает структурированные варианты рейсов. Аргументы запроса <code>tools/call</code> соответствуют <code>inputSchema</code> инструмента:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 1,
+  &quot;method&quot;: &quot;tools/call&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;searchFlights&quot;,
+    &quot;arguments&quot;: {
+      &quot;origin&quot;: &quot;New York&quot;,
+      &quot;destination&quot;: &quot;Barcelona&quot;,
+      &quot;date&quot;: &quot;2027-06-15&quot;
+    },
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,
+      &quot;io.modelcontextprotocol/clientInfo&quot;: {
+        &quot;name&quot;: &quot;example-client&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      },
+      &quot;io.modelcontextprotocol/clientCapabilities&quot;: { &quot;elicitation&quot;: {} }
+    }
+  }
+}
+</code></pre>
+<p>Результат <code>structuredContent</code> соответствует <code>outputSchema</code> инструмента. Для обратной совместимости результат также включает сериализованный JSON в виде текста:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 1,
+  &quot;result&quot;: {
+    &quot;resultType&quot;: &quot;complete&quot;,
+    &quot;content&quot;: [
+      {
+        &quot;type&quot;: &quot;text&quot;,
+        &quot;text&quot;: &quot;{\&quot;flights\&quot;:[{\&quot;flightNumber\&quot;:\&quot;EX101\&quot;,\&quot;priceUsd\&quot;:640}]}&quot;
+      }
+    ],
+    &quot;structuredContent&quot;: {
+      &quot;flights&quot;: [{ &quot;flightNumber&quot;: &quot;EX101&quot;, &quot;priceUsd&quot;: 640 }]
+    },
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/serverInfo&quot;: {
+        &quot;name&quot;: &quot;travel-server&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      }
+    }
+  }
+}
+</code></pre>
+<p>Остальные инструменты называются так же, со своими собственными <code>name</code> и <code>arguments</code>.</p>
+<p><strong>Блокировка календаря</strong></p>
+<p>Отмечает даты поездки в календаре пользователя.</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;createCalendarEvent&quot;,
+  &quot;arguments&quot;: {
+    &quot;title&quot;: &quot;Barcelona Trip&quot;,
+    &quot;startDate&quot;: &quot;2027-06-15&quot;,
+    &quot;endDate&quot;: &quot;2027-06-22&quot;
+  }
+}
+</code></pre>
+<p><strong>Уведомление по электронной почте</strong></p>
+<p>Отправляет коллегам автоматическое сообщение об отсутствии на работе.</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;sendEmail&quot;,
+  &quot;arguments&quot;: {
+    &quot;to&quot;: &quot;team@example.com&quot;,
+    &quot;subject&quot;: &quot;Out of Office&quot;,
+    &quot;body&quot;: &quot;I am out of the office from June 15 to June 22.&quot;
+  }
+}
+</code></pre>
+<h4 id="user-interaction-model">Модель взаимодействия с пользователем</h4>
+<p>Инструменты управляются моделями, то есть модели ИИ могут обнаруживать и вызывать их автоматически. Однако MCP уделяет особое внимание человеческому надзору с помощью нескольких механизмов.</p>
+<p>В целях доверия и безопасности приложения могут реализовывать пользовательский контроль с помощью различных механизмов, таких как:</p>
+<ul>
+<li>Отображение доступных инструментов в пользовательском интерфейсе, позволяющее пользователям определять, должен ли инструмент быть доступен при определенных взаимодействиях.</li>
+<li>Диалоговые окна утверждения для отдельных исполнений инструмента</li>
+<li>Настройки разрешений для предварительного одобрения определенных безопасных операций</li>
+<li>Журналы активности, в которых показаны все действия инструмента с их результатами.</li>
+</ul>
+<h3 id="resources">Ресурсы</h3>
+<p>Ресурсы обеспечивают структурированный доступ к информации, которую приложение ИИ может получить и предоставить моделям в качестве контекста.</p>
+<h4 id="how-resources-work">Как работают ресурсы</h4>
+<p>Ресурсы предоставляют данные из файлов, API, баз данных или любого другого источника, необходимые ИИ для понимания контекста. Приложения могут напрямую обращаться к этой информации и решать, как ее использовать — будь то выбор соответствующих частей, поиск по векторным представлениям (эмбеддингам) или передача всей информации в модель.</p>
+<p>Каждый ресурс имеет уникальный URI (например, <code>file:///path/to/document.md</code>) и может объявлять свой MIME-тип для соответствующей обработки контента.</p>
+<p>Ресурсы поддерживают два шаблона обнаружения:</p>
+<ul>
+<li><strong>Ресурсы с фиксированным URI</strong> — фиксированные URI, указывающие на определенные данные. Пример: <code>calendar://events/2027-06</code> — возвращает доступность календаря на июнь 2027 г.</li>
+<li><strong>Resource Templates</strong> — параметризованные URI для гибких запросов. Пример: <code>travel://activities/{city}/{category}</code> — возвращает действия по городам и категориям. Например, <code>travel://activities/Barcelona/museums</code> возвращает все музеи Барселоны.</li>
+</ul>
+<p>Шаблоны ресурсов могут включать метаданные, такие как заголовок, описание и ожидаемый тип MIME, что делает их обнаруживаемыми и самодокументируемыми.</p>
+<p><strong>Операции протокола:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Цель</th>
+<th>Возвращает</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>resources/list</code></td>
+<td>Список доступных прямых ресурсов</td>
+<td>Массив дескрипторов ресурсов</td>
+</tr>
+<tr>
+<td><code>resources/templates/list</code></td>
+<td>Обнаружение шаблонов ресурсов</td>
+<td>Массив определений шаблонов ресурсов</td>
+</tr>
+<tr>
+<td><code>resources/read</code></td>
+<td>Получение содержимого ресурса</td>
+<td>Данные ресурса с метаданными</td>
+</tr>
+<tr>
+<td><code>completion/complete</code></td>
+<td>Предложить значения параметра</td>
+<td>Массив предлагаемых значений</td>
+</tr>
+<tr>
+<td><code>subscriptions/listen</code></td>
+<td>Мониторинг изменений ресурсов</td>
+<td>Поток уведомлений об обновлениях</td>
+</tr>
+</tbody>
+</table>
+<p>Чтобы отслеживать изменения в определенных ресурсах, клиент отправляет запрос <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions"><code>subscriptions/listen</code></a> с URI ресурсов, указанными в фильтре <code>resourceSubscriptions</code>. Серверы, поддерживающие уведомления об обновлениях для отдельных ресурсов, объявляют <code>&quot;subscribe&quot;: true</code> в своей возможности <code>resources</code>. Сервер доставляет <code>notifications/resources/updated</code> в результирующий поток при каждом изменении отслеживаемого ресурса.</p>
+<h4 id="example-getting-travel-planning-context">Пример: сбор контекста для планирования поездки</h4>
+<p>Продолжая пример планирования поездки, ресурсы предоставляют приложению искусственного интеллекта доступ к соответствующей информации:</p>
+<ul>
+<li><strong>Calendar data</strong> (<code>calendar://events/2027-06</code>) — проверяет доступность пользователя.</li>
+<li><strong>Туристические документы</strong> (<code>file:///Documents/Travel/passport.pdf</code>) — доступ к важным документам.</li>
+<li><strong>Путешественные предпочтения</strong> (<code>travel://preferences/europe</code>) — поиск предпочитаемых авиакомпаний и типов отелей.</li>
+<li><strong>Предыдущие маршруты</strong> (<code>travel://past-trips/spain-2023</code>) — ссылки на прошлые поездки</li>
+<li><strong>Прогноз погоды</strong> (<code>weather://forecast/Barcelona/2027-06-15</code>) — поиск погоды на дату поездки.</li>
+</ul>
+<p>Приложение ИИ извлекает эти ресурсы и решает, как их обрабатывать: выбирает ли подмножество данных по эмбеддингам или ключевым словам или передает необработанные данные непосредственно в модель.</p>
+<p>В этом случае он предоставляет модели календарные данные, информацию о погоде, предпочтениях в отношении путешествий и прошлых поездках, что позволяет ей проверять доступность, искать погодные условия и следовать предпочтениям пользователя.</p>
+<p>Приложение AI считывает каждый ресурс с помощью запроса <code>resources/read</code>:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 2,
+  &quot;method&quot;: &quot;resources/read&quot;,
+  &quot;params&quot;: {
+    &quot;uri&quot;: &quot;calendar://events/2027-06&quot;,
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,
+      &quot;io.modelcontextprotocol/clientInfo&quot;: {
+        &quot;name&quot;: &quot;example-client&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      },
+      &quot;io.modelcontextprotocol/clientCapabilities&quot;: {
+        &quot;elicitation&quot;: {}
+      }
+    }
+  }
+}
+</code></pre>
+<p>Результат содержит содержимое ресурса и две <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/caching.md">подсказки по кэшированию</a>. <code>ttlMs</code> — это то, как долго клиент может считать результат свежим (в миллисекундах), а <code>cacheScope</code> из <code>&quot;private&quot;</code> означает, что кэши не должны использовать его совместно в разных контекстах авторизации:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 2,
+  &quot;result&quot;: {
+    &quot;resultType&quot;: &quot;complete&quot;,
+    &quot;contents&quot;: [
+      {
+        &quot;uri&quot;: &quot;calendar://events/2027-06&quot;,
+        &quot;mimeType&quot;: &quot;application/json&quot;,
+        &quot;text&quot;: &quot;{\&quot;busy\&quot;:[{\&quot;startDate\&quot;:\&quot;2027-06-03\&quot;,\&quot;endDate\&quot;:\&quot;2027-06-04\&quot;}]}&quot;
+      }
+    ],
+    &quot;ttlMs&quot;: 60000,
+    &quot;cacheScope&quot;: &quot;private&quot;,
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/serverInfo&quot;: {
+        &quot;name&quot;: &quot;calendar-email-server&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      }
+    }
+  }
+}
+</code></pre>
+<p><strong>Примеры шаблонов ресурсов:</strong></p>
+<p>С сервера погоды:</p>
+<pre><code class="language-json">{
+  &quot;uriTemplate&quot;: &quot;weather://forecast/{city}/{date}&quot;,
+  &quot;name&quot;: &quot;weather-forecast&quot;,
+  &quot;title&quot;: &quot;Weather Forecast&quot;,
+  &quot;description&quot;: &quot;Get weather forecast for any city and date&quot;,
+  &quot;mimeType&quot;: &quot;application/json&quot;
+}
+</code></pre>
+<p>С туристического сервера:</p>
+<pre><code class="language-json">{
+  &quot;uriTemplate&quot;: &quot;travel://flights/{origin}/{destination}&quot;,
+  &quot;name&quot;: &quot;flight-search&quot;,
+  &quot;title&quot;: &quot;Flight Search&quot;,
+  &quot;description&quot;: &quot;Search available flights between two airports&quot;,
+  &quot;mimeType&quot;: &quot;application/json&quot;
+}
+</code></pre>
+<p>Эти шаблоны позволяют выполнять гибкие запросы. Что касается данных о погоде, пользователи могут получить доступ к прогнозам для любой комбинации города и даты. Для рейсов они могут искать маршруты между любыми двумя аэропортами.</p>
+<h4 id="parameter-completion">Автодополнение параметров</h4>
+<p>Серверы, объявляющие возможность <code>completions</code>, могут предлагать значения для параметров шаблона. Например:</p>
+<ul>
+<li>Ввод «Par» вместо <code>city</code> в <code>weather://forecast/{city}/{date}</code> может означать «Париж» или «Парк-Сити».</li>
+<li>Ввод «JF» вместо <code>origin</code> в <code>travel://flights/{origin}/{destination}</code> может означать «JFK».</li>
+</ul>
+<p>Если шаблон имеет несколько параметров, клиенты должны включать значения, которые уже разрешены в <code>context.arguments</code>, чтобы сервер мог сузить свои предложения. Здесь пользователь выбрал <code>JFK</code> в качестве <code>origin</code> и ввел «Bar» для <code>destination</code>:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 3,
+  &quot;method&quot;: &quot;completion/complete&quot;,
+  &quot;params&quot;: {
+    &quot;ref&quot;: {
+      &quot;type&quot;: &quot;ref/resource&quot;,
+      &quot;uri&quot;: &quot;travel://flights/{origin}/{destination}&quot;
+    },
+    &quot;argument&quot;: {
+      &quot;name&quot;: &quot;destination&quot;,
+      &quot;value&quot;: &quot;Bar&quot;
+    },
+    &quot;context&quot;: {
+      &quot;arguments&quot;: {
+        &quot;origin&quot;: &quot;JFK&quot;
+      }
+    },
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,
+      &quot;io.modelcontextprotocol/clientInfo&quot;: {
+        &quot;name&quot;: &quot;example-client&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      },
+      &quot;io.modelcontextprotocol/clientCapabilities&quot;: { &quot;elicitation&quot;: {} }
+    }
+  }
+}
+</code></pre>
+<p>Сервер предлагает коды аэропортов Барселоны и Барбадоса, в которые есть рейсы из аэропорта JFK:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 3,
+  &quot;result&quot;: {
+    &quot;resultType&quot;: &quot;complete&quot;,
+    &quot;completion&quot;: {
+      &quot;values&quot;: [&quot;BCN&quot;, &quot;BGI&quot;],
+      &quot;total&quot;: 2,
+      &quot;hasMore&quot;: false
+    },
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/serverInfo&quot;: {
+        &quot;name&quot;: &quot;travel-server&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      }
+    }
+  }
+}
+</code></pre>
+<p>Система помогает обнаруживать действительные значения, не требуя точного знания формата.</p>
+<h4 id="user-interaction-model-2">Модель взаимодействия с пользователем</h4>
+<p>Ресурсы управляются приложениями, что дает им гибкость в способах получения, обработки и представления доступного контекста. Общие шаблоны взаимодействия включают в себя:</p>
+<ul>
+<li>Представления в виде дерева или списка для просмотра ресурсов в привычной структуре, напоминающей папки.</li>
+<li>Интерфейсы поиска и фильтрации для поиска определенных ресурсов</li>
+<li>Автоматическое включение контекста или интеллектуальные предложения на основе эвристики или выбора искусственного интеллекта.</li>
+<li>Интерфейсы ручного или массового выбора для включения одного или нескольких ресурсов</li>
+</ul>
+<p>Приложения могут свободно реализовывать обнаружение ресурсов с помощью любого шаблона интерфейса, который соответствует их потребностям. Протокол не требует определенных шаблонов пользовательского интерфейса, позволяя выбирать ресурсы с возможностями предварительного просмотра, интеллектуальными предложениями на основе текущего контекста разговора, массовым выбором для включения нескольких ресурсов или интеграцией с существующими файловыми браузерами и проводниками данных.</p>
+<h3 id="prompts">Промпты</h3>
+<p>Промпты предоставляют шаблоны многократного использования. Они позволяют авторам сервера MCP предоставлять параметризованные запросы для домена или демонстрировать, как лучше всего использовать сервер MCP.</p>
+<h4 id="how-prompts-work">Как работают промпты</h4>
+<p>Промпты — это структурированные шаблоны, которые определяют ожидаемые входные данные и шаблоны взаимодействия. Они управляются пользователем и требуют явного вызова, а не автоматического запуска. Промпты могут быть контекстно-зависимыми, ссылаясь на доступные ресурсы и инструменты для создания комплексных рабочих процессов. Подобно ресурсам, промпты поддерживают завершение параметров, чтобы помочь пользователям обнаружить допустимые значения аргументов.</p>
+<p><strong>Операции протокола:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Цель</th>
+<th>Возвращает</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prompts/list</code></td>
+<td>Обнаружение доступных промптов</td>
+<td>Массив определений промптов, включая аргументы, которые каждое из них принимает</td>
+</tr>
+<tr>
+<td><code>prompts/get</code></td>
+<td>Получение промпты</td>
+<td>Массив промптов</td>
+</tr>
+<tr>
+<td><code>completion/complete</code></td>
+<td>Предложить значения аргумента</td>
+<td>Массив предлагаемых значений</td>
+</tr>
+</tbody>
+</table>
+<h4 id="example-streamlined-workflows">Пример: оптимизированные рабочие процессы</h4>
+<p>Промпты предоставляют структурированные шаблоны для общих задач. В контексте планирования поездки:</p>
+<p><strong>Подсказка «Запланировать отпуск», возвращенная <code>prompts/list</code>:</strong></p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;plan-vacation&quot;,
+  &quot;title&quot;: &quot;Plan a vacation&quot;,
+  &quot;description&quot;: &quot;Guide through vacation planning process&quot;,
+  &quot;arguments&quot;: [
+    {
+      &quot;name&quot;: &quot;origin&quot;,
+      &quot;description&quot;: &quot;City to depart from&quot;,
+      &quot;required&quot;: true
+    },
+    {
+      &quot;name&quot;: &quot;destination&quot;,
+      &quot;description&quot;: &quot;City to visit&quot;,
+      &quot;required&quot;: true
+    },
+    {
+      &quot;name&quot;: &quot;departureDate&quot;,
+      &quot;description&quot;: &quot;First day of the trip, as YYYY-MM-DD&quot;,
+      &quot;required&quot;: true
+    },
+    {
+      &quot;name&quot;: &quot;returnDate&quot;,
+      &quot;description&quot;: &quot;Last day of the trip, as YYYY-MM-DD&quot;,
+      &quot;required&quot;: true
+    },
+    {
+      &quot;name&quot;: &quot;budget&quot;,
+      &quot;description&quot;: &quot;Total budget in USD&quot;,
+      &quot;required&quot;: false
+    },
+    {
+      &quot;name&quot;: &quot;travelers&quot;,
+      &quot;description&quot;: &quot;Number of travelers&quot;,
+      &quot;required&quot;: false
+    },
+    {
+      &quot;name&quot;: &quot;interests&quot;,
+      &quot;description&quot;: &quot;Comma-separated list of interests&quot;
+    }
+  ]
+}
+</code></pre>
+<p>Аргументы промпты не имеют типов. Каждое значение отправляется в виде строки, поэтому используйте <code>description</code>, чтобы указать ожидаемый формат. Аргументы являются необязательными, если только <code>required</code> не равен <code>true</code>.</p>
+<p>Вместо неструктурированного ввода на естественном языке система промптов позволяет:</p>
+<ol>
+<li>Выбор шаблона «Планируй отпуск»</li>
+<li>Структурированный ввод: из Нью-Йорка в Барселону, 15–22 июня, 3000 долларов США, 2 путешественника, интересующихся пляжами, архитектурой и едой</li>
+<li>Согласованное выполнение рабочего процесса на основе шаблона</li>
+</ol>
+<h4 id="user-interaction-model-3">Модель взаимодействия с пользователем</h4>
+<p>Приглашения контролируются пользователем и требуют явного вызова. Протокол дает разработчикам свободу создавать интерфейсы, которые кажутся естественными в их приложении. Ключевые принципы включают в себя:</p>
+<ul>
+<li>Легкое обнаружение доступных промптов</li>
+<li>Четкое описание того, что делает каждое приглашение.</li>
+<li>Ввод естественных аргументов с проверкой</li>
+<li>Прозрачное отображение базового шаблона приглашения</li>
+</ul>
+<p>Приложения обычно предоставляют промпты через различные шаблоны пользовательского интерфейса, такие как:</p>
+<ul>
+<li>Команды с косой чертой (наберите «/», чтобы увидеть доступные промпты, такие как /plan-vacation)</li>
+<li>Палитры команд для доступа с возможностью поиска</li>
+<li>Выделенные кнопки пользовательского интерфейса для часто используемых промптов.</li>
+<li>Контекстные меню, предлагающие соответствующие промпты.</li>
+</ul>
+<h2 id="bringing-servers-together">Объединение серверов</h2>
+<p>Реальная мощь MCP проявляется, когда несколько серверов работают вместе, объединяя свои специализированные возможности через единый интерфейс.</p>
+<h3 id="example-multi-server-travel-planning">Пример: планирование командировок с использованием нескольких серверов</h3>
+<p>Рассмотрим персонализированное приложение для планирования путешествий с искусственным интеллектом и тремя подключенными серверами:</p>
+<ul>
+<li><strong>Travel Server</strong> — обрабатывает рейсы, отели и маршруты.</li>
+<li><strong>Weather Server</strong> — предоставляет климатические данные и прогнозы.</li>
+<li><strong>Calendar/Email Server</strong> — управляет расписаниями и связью.</li>
+</ul>
+<h4 id="the-complete-flow">Последовательность действий</h4>
+<ol>
+<li>
+<p><strong>User вызывает приглашение с параметрами:</strong></p>
+<p>Пользователь выбирает «Планировать отпуск» и заполняет его аргументы. Клиент отправляет запрос <code>prompts/get</code> на Travel Server:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 4,
+  &quot;method&quot;: &quot;prompts/get&quot;,
+  &quot;params&quot;: {
+    &quot;name&quot;: &quot;plan-vacation&quot;,
+    &quot;arguments&quot;: {
+      &quot;origin&quot;: &quot;New York&quot;,
+      &quot;destination&quot;: &quot;Barcelona&quot;,
+      &quot;departureDate&quot;: &quot;2027-06-15&quot;,
+      &quot;returnDate&quot;: &quot;2027-06-22&quot;,
+      &quot;budget&quot;: &quot;3000&quot;,
+      &quot;travelers&quot;: &quot;2&quot;,
+      &quot;interests&quot;: &quot;beaches, architecture, food&quot;
+    },
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/protocolVersion&quot;: &quot;2026-07-28&quot;,
+      &quot;io.modelcontextprotocol/clientInfo&quot;: {
+        &quot;name&quot;: &quot;example-client&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      },
+      &quot;io.modelcontextprotocol/clientCapabilities&quot;: { &quot;elicitation&quot;: {} }
+    }
+  }
+}
+</code></pre>
+<p>Сервер возвращает сообщения, которые приложение AI добавляет в диалог:</p>
+<pre><code class="language-json">{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: 4,
+  &quot;result&quot;: {
+    &quot;resultType&quot;: &quot;complete&quot;,
+    &quot;description&quot;: &quot;Guide through vacation planning process&quot;,
+    &quot;messages&quot;: [
+      {
+        &quot;role&quot;: &quot;user&quot;,
+        &quot;content&quot;: {
+          &quot;type&quot;: &quot;text&quot;,
+          &quot;text&quot;: &quot;Plan a vacation from New York to Barcelona for 2 travelers, from 2027-06-15 to 2027-06-22, with a total budget of $3000. Interests: beaches, architecture, food.\n\nUse the calendar, travel preferences, and past trips provided as context. Search for flights and hotels within the budget, and check the weather for the travel dates. Propose one package. After the user agrees, book it, add the trip to the calendar, and email a confirmation.&quot;
+        }
+      }
+    ],
+    &quot;_meta&quot;: {
+      &quot;io.modelcontextprotocol/serverInfo&quot;: {
+        &quot;name&quot;: &quot;travel-server&quot;,
+        &quot;version&quot;: &quot;1.0.0&quot;
+      }
+    }
+  }
+}
+</code></pre>
+</li>
+<li>
+<p><strong>Пользователь выбирает ресурсы для включения:</strong></p>
+<ul>
+<li><code>calendar://events/2027-06</code> (из календаря/сервера электронной почты)</li>
+<li><code>travel://preferences/europe</code> (с Travel Server)</li>
+<li><code>travel://past-trips/spain-2023</code> (с Travel Server)</li>
+</ul>
+</li>
+<li>
+<p><strong>AI обрабатывает запрос с помощью инструментов:</strong></p>
+<p>Приложение искусственного интеллекта сначала считывает все выбранные ресурсы, чтобы собрать контекст для модели: определить доступные даты из календаря, узнать о предпочтительных авиакомпаниях и типах отелей на основе предпочтений путешествий, а также обнаружить ранее посещаемые места из прошлых поездок.</p>
+<p>Используя этот контекст, модель следует подсказке, предоставленной Travel Server. Приложение AI предоставляет модели инструменты со всех трех серверов, поэтому запрос от Travel Server может привести к тому, что модель вызовет <code>checkWeather</code> на Weather Server.</p>
+<p>В результате модель вызывает ряд инструментов:</p>
+<ul>
+<li><code>searchFlights</code> (с Travel Server) — запросы авиакомпаний на рейсы из Нью-Йорка в Барселону.</li>
+<li><code>searchHotels</code> (с Travel Server) — находит отели в рамках указанного бюджета.</li>
+<li><code>checkWeather</code> (с сервера погоды) — получает прогнозы климата на даты поездки.</li>
+</ul>
+<p>Модель затем использует эту информацию для создания бронирования и следующих шагов, при этом приложение AI запрашивает одобрение у пользователя, где это необходимо:</p>
+<ul>
+<li><code>bookVacation</code> (с Travel Server) — бронирует авиабилеты и отель. Сервер просит пользователя подтвердить бронирование через <a href="04-client-concepts.html#elicitation">выявление</a></li>
+<li><code>createCalendarEvent</code> (из календаря/сервера электронной почты) — добавляет поездку в календарь пользователя.</li>
+<li><code>sendEmail</code> (из календаря/сервера электронной почты) — отправляет подтверждение с подробностями поездки.</li>
+</ul>
+</li>
+</ol>
+<p><strong>Результат:</strong> Через несколько серверов MCP пользователь нашел и забронировал поездку в Барселону, соответствующую его расписанию. Подсказка «Спланировать отпуск» помогла ИИ объединить ресурсы (наличие календаря и историю путешествий) с инструментами (поиск рейсов и отелей, их бронирование, обновление календаря) на разных серверах — сбор контекста и выполнение бронирования. Задача, которая могла бы занять несколько часов, с помощью MCP была выполнена за считанные минуты.</p>
+<p>Эта документация создана и размещена на <a href="https://mintlify.com">Mintlify</a>, платформе документации для разработчиков.</p>
+<h2 id="questions">Вопросы для самопроверки</h2>
+<ol>
+<li>Какую из трёх возможностей — инструмент, ресурс или промпт — вы выберете для чтения справочника, бронирования билета и шаблона плана поездки? Обоснуйте выбор.</li>
+<li>Чем отличается готовый ресурс с фиксированным URI от шаблона URI? Для чего при заполнении шаблона полезен <code>completion/complete</code>?</li>
+<li>Какие сведения в схеме инструмента помогают хосту вызвать его корректно?</li>
+<li>Как пользователь участвует в выборе промпта и подтверждении действий инструмента?</li>
+</ol>
+</article>
+<nav class="pagination" aria-label="Соседние главы"><a href="02-architecture.html"><small>← Предыдущая глава</small>Обзор архитектуры</a><a href="04-client-concepts.html"><small>Следующая глава →</small>Клиенты MCP</a></nav>
+<footer>Перевод документации Model Context Protocol · <a href="../index.html#sources">Об источниках</a></footer>
+</main>
+<aside class="toc"><nav aria-label="На этой странице"><p>На этой странице</p><a class="h2" href="#core-server-features">Основные возможности сервера</a><a class="h3" href="#tools">Инструменты</a><a class="h3" href="#resources">Ресурсы</a><a class="h3" href="#prompts">Промпты</a><a class="h2" href="#bringing-servers-together">Объединение серверов</a><a class="h3" href="#example-multi-server-travel-planning">Пример: планирование командировок с использованием нескольких серверов</a><a class="h2" href="#questions">Вопросы для самопроверки</a></nav></aside>
+</div></body></html>

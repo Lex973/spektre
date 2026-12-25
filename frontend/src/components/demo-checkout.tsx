@@ -1,5 +1,6 @@
 "use client";
 
+import { usePreferences } from "@/components/site-preferences";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -10,10 +11,11 @@ import { Card } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
 import { DataError } from "@/components/market-ui";
 import { errorMessage, mutate } from "@/lib/api";
-import { money, useResource } from "@/lib/market";
+import { useResource } from "@/lib/market";
 import { rubles, topUpLabel, type TopUp } from "@/lib/profile";
 
 export function DemoCheckout({ id }: { id: string }) {
+  const { t, money, locale } = usePreferences();
   const router = useRouter();
   const path = `/topups/${encodeURIComponent(id)}/demo`;
   const { data: payment, error } = useResource<TopUp>(path);
@@ -36,18 +38,18 @@ export function DemoCheckout({ id }: { id: string }) {
     <main className="site-width auth-page">
       <Card className="auth-card demo-checkout">
         <CreditCard size={30} aria-hidden />
-        <h1>Демо-оплата</h1>
-        {error ? <DataError message={errorMessage(error)} /> : !payment ? <LoadingIndicator label="Загружаем платёж…" /> : <>
-          <p>Тестовая сумма <strong>{rubles(payment.package)}</strong></p>
-          <p>На баланс поступит <strong>{money(payment.package)}</strong> виртуальных средств.</p>
-          <p className="subtle">Локальная имитация платёжной страницы. Списания не будет.</p>
+        <h1>{t("Демо-оплата")}</h1>
+        {error ? <DataError message={t(errorMessage(error))} /> : !payment ? <LoadingIndicator label={t("Загружаем платёж…")} /> : <>
+          <p>{t("Тестовая сумма")}{" "}<strong>{rubles(payment.package, locale)}</strong></p>
+          <p>{t("На баланс поступит")}{" "}<strong>{money(payment.package)}</strong>{" "}{t("виртуальных средств.")}</p>
+          <p className="subtle">{t("Локальная имитация платёжной страницы. Списания не будет.")}</p>
           {payment.status === "pending" ? <div className="form-stack">
-            <Button disabled={busy} onClick={() => submit(true)}>Подтвердить тестовый платёж</Button>
-            <Button disabled={busy} onClick={() => submit(false)} variant="outline">Отменить платёж</Button>
-          </div> : <p>{topUpLabel[payment.status]}</p>}
+            <Button disabled={busy} onClick={() => submit(true)}>{t("Подтвердить тестовый платёж")}</Button>
+            <Button disabled={busy} onClick={() => submit(false)} variant="outline">{t("Отменить платёж")}</Button>
+          </div> : <p>{t(topUpLabel[payment.status])}</p>}
         </>}
         {failure && <Notice tone="error" message={failure} />}
-        <p className="auth-switch"><Link href="/profile">Вернуться в профиль</Link></p>
+        <p className="auth-switch"><Link href="/profile">{t("Вернуться в профиль")}</Link></p>
       </Card>
     </main>
   );

@@ -53,4 +53,39 @@ class AccountTest extends TestCase
         $this->postJson('/api/logout')->assertNoContent();
         $this->getJson('/api/profile')->assertUnauthorized();
     }
+
+    public function test_only_an_authenticated_user_can_update_their_profile(): void
+    {
+        $user = User::factory()->create(['email' => 'maria@example.com', 'balance' => '42.00']);
+        $other = User::factory()->create();
+        $payload = ['name' => 'Мария', 'email' => 'MARIA@example.com', 'id' => $other->id, 'balance' => 999];
+
+        $this->patchJson('/api/profile', $payload)->assertUnauthorized();
+        $this->actingAs($user)->patchJson('/api/profile', $payload)
+            ->assertOk()->assertExactJson(['user' => ['id' => $user->id, 'name' => 'Мария', 'email' => 'maria@example.com']]);
+        $this->assertSame('42.00', $user->refresh()->balance);
+        $this->assertSame($other->name, $other->refresh()->name);
+    }
+
+    public function test_email_change_requires_the_password_and_a_unique_address(): void
+    {
+        $user = User::factory()->create(['email' => 'maria@example.com', 'password' => Hash::make('safe-password')]);
+        User::factory()->create(['email' => 'taken@example.com']);
+
+        $this->actingAs($user);
+        $data = ['name' => 'Мария', 'email' => 'NEW@example.com'];
+        $this->patchJson('/api/profile', $data)->assertUnprocessable()->assertJsonValidationErrors(['current_password']);
+        $this->patchJson('/api/profile', $data + ['current_password' => 'incorrect'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['current_password']);
+        $this->patchJson('/api/profile', array_replace($data, ['email' => 'TAKEN@example.com', 'current_password' => 'safe-password']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['email']);
+        $this->assertSame('maria@example.com', $user->refresh()->email);
+
+        $this->patchJson('/api/profile', $data + ['current_password' => 'safe-password'])
+            ->assertOk()->assertJsonPath('user.email', 'new@example.com');
+        $this->getJson('/api/session')->assertOk()->assertJsonPath('user.email', 'new@example.com');
+        $this->assertNull($user->refresh()->email_verified_at);
+        $this->postJson('/api/logout')->assertNoContent();
+        $this->postJson('/api/login', ['email' => 'new@example.com', 'password' => 'safe-password'])->assertOk();
+    }
 }

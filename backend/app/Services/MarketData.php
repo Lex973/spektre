@@ -10,6 +10,23 @@ class MarketData
 {
     public function __construct(private DemoMarket $demo) {}
 
+    public function exchangeRates(): array
+    {
+        if (config('services.market_demo')) {
+            return ['EUR' => 0.92, 'RUB' => 90];
+        }
+
+        return Cache::remember('gecko:exchange-rates:usd', 300, function (): array {
+            $rates = $this->gecko('/exchange_rates')['rates'] ?? [];
+            $usd = $rates['usd']['value'] ?? 0;
+            $eur = $rates['eur']['value'] ?? 0;
+            $rub = $rates['rub']['value'] ?? 0;
+            abort_unless($usd > 0 && $eur > 0 && $rub > 0, 503, 'Курсы валют временно недоступны.');
+
+            return ['EUR' => $eur / $usd, 'RUB' => $rub / $usd];
+        });
+    }
+
     public function overview(): array
     {
         if (config('services.market_demo')) {

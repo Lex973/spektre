@@ -6,15 +6,19 @@ use App\Models\Favorite;
 use App\Models\TopUp;
 use App\Models\User;
 use App\Services\Trading;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AccountController extends Controller
 {
+    private const EMAIL_TAKEN = 'Аккаунт с этой почтой уже существует.';
+
     public function session(Request $request): JsonResponse
     {
         return response()->json(['user' => $this->userData($request->user()), 'csrf' => $request->session()->token()])
@@ -31,7 +35,7 @@ class AccountController extends Controller
         ], [
             'name.required' => 'Укажите имя.',
             'email.email' => 'Укажите корректную почту.',
-            'email.unique' => 'Аккаунт с этой почтой уже существует.',
+            'email.unique' => self::EMAIL_TAKEN,
             'password.min' => 'Пароль должен содержать не менее 8 символов.',
             'password.confirmed' => 'Пароли не совпадают.',
         ]);
@@ -84,6 +88,46 @@ class AccountController extends Controller
             'favorites' => Favorite::where('user_id', $user->id)->latest()->get(),
             'paymentDemo' => (bool) config('services.yookassa.demo'),
         ] + $trading->history($user))->header('Cache-Control', 'no-store');
+    }
+
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $this->normalizeEmail($request);
+        $emailChanged = $request->input('email') !== $user->email;
+        $password = $request->input('current_password');
+        if ($emailChanged && is_string($password) && strlen($password) > 72) {
+            throw ValidationException::withMessages(['current_password' => 'Текущий пароль неверен.']);
+        }
+
+        $data = $request->validate([
+            'name' => ['bail', 'required', 'string', 'max:80'],
+            'email' => ['bail', 'required', 'string', 'email', 'max:254', Rule::unique('users')->ignore($user)],
+            'current_password' => $emailChanged ? ['bail', 'required', 'string', 'max:72', 'current_password'] : ['exclude'],
+        ], [
+            'name.required' => 'Укажите имя.',
+            'name.max' => 'Имя должно содержать не более 80 символов.',
+            'email.required' => 'Укажите корректную почту.',
+            'email.email' => 'Укажите корректную почту.',
+            'email.max' => 'Укажите корректную почту.',
+            'email.unique' => self::EMAIL_TAKEN,
+            'current_password.required' => 'Введите текущий пароль для смены почты.',
+            'current_password.max' => 'Текущий пароль неверен.',
+            'current_password.current_password' => 'Текущий пароль неверен.',
+        ]);
+
+        $user->fill(['name' => $data['name'], 'email' => $data['email']]);
+        if ($emailChanged) {
+            $user->email_verified_at = null;
+        }
+
+        try {
+            $user->save();
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['email' => self::EMAIL_TAKEN]);
+        }
+
+        return response()->json(['user' => $this->userData($user)])->header('Cache-Control', 'no-store');
     }
 
     private function normalizeEmail(Request $request): void
