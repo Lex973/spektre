@@ -147,6 +147,7 @@ export const english = new Map<string, string>([
   ["Профиль", "Profile"],
   ["Регистрация", "Sign up"],
   ["Учебная криптобиржа", "Practice crypto exchange"],
+  ["Обновление 26.12", "Update 26.12"],
   ["Котировки в", "Prices in"],
   ["Данные CoinGecko", "CoinGecko data"],
   ["Язык сайта", "Site language"],

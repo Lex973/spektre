@@ -40,6 +40,7 @@ type Preferences = {
   language: Language;
   locale: string;
   currency: Currency;
+  rate: number;
   preferredCurrency: Currency;
   ratePending: boolean;
   rateUnavailable: boolean;
@@ -70,7 +71,7 @@ export function SitePreferences({ children }: { children: ReactNode }) {
   }, [language]);
 
   return <PreferencesContext.Provider value={{
-    language, locale, currency, preferredCurrency, t,
+    language, locale, currency, rate: rate ?? 1, preferredCurrency, t,
     ratePending: needsRate && rates.pending,
     rateUnavailable: needsRate && !rates.pending && rate === undefined,
     retryRates: rates.reload,

@@ -73,7 +73,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <footer className="site-footer">
         <div className="site-width footer-inner">
           <Brand />
-          <p>{t("Учебная криптобиржа")} · {t("Котировки в")} {currency}</p>
+          <p>{t("Учебная криптобиржа")} · {t("Котировки в")} {currency} · {t("Обновление 26.12")}</p>
           <a href="https://www.coingecko.com/" target="_blank" rel="noreferrer">{t("Данные CoinGecko")}{" "}<ArrowUpRight size={14} aria-hidden /></a>
         </div>
       </footer>

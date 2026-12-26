@@ -24,17 +24,21 @@ export function Sparkline({ values, up, hero = false }: { values: number[]; up: 
 }
 
 export function PriceChart({ points, days }: { points: QuotePoint[]; days: number }) {
-  const { t, money, locale, currency } = usePreferences();
+  const { t, money, locale, currency, rate } = usePreferences();
   const gradient = useId();
   const clock = new Intl.DateTimeFormat(locale, days === 1 ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short" });
+  const prices = points.map((point) => point.price * rate).filter(Number.isFinite);
+  const span = prices.length ? Math.max(...prices) - Math.min(...prices) : 0;
+  const digits = span > 0 ? Math.min(8, Math.max(2, Math.ceil(-Math.log10(span / 4)))) : 2;
+  const axisMoney = new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: digits, minimumFractionDigits: digits });
 
   return (
     <div className="coin-plot" role="group" aria-label={`${t("График цены")} · ${currency}`}>
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <AreaChart data={points} margin={{ top: 14, right: 18, bottom: 6, left: 4 }}>
+        <AreaChart data={points} margin={{ top: 14, right: 4, bottom: 6, left: 4 }}>
           <defs><linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--primary)" stopOpacity={0.32} /><stop offset="100%" stopColor="var(--primary)" stopOpacity={0} /></linearGradient></defs>
           <XAxis dataKey="timestamp" minTickGap={45} tickFormatter={(value) => clock.format(value)} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
-          <YAxis orientation="right" width={73} domain={["auto", "auto"]} tickFormatter={(value) => money(value, true)} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
+          <YAxis orientation="right" mirror width={0} tickMargin={6} domain={["auto", "auto"]} tickFormatter={(value) => axisMoney.format(Number(value) * rate)} tick={{ fontSize: 11, fill: "var(--muted-foreground)", stroke: "var(--card)", strokeWidth: 3, paintOrder: "stroke" }} axisLine={false} tickLine={false} />
           <Tooltip formatter={(value) => [money(Number(value)), t("Цена")]} labelFormatter={(value) => clock.format(Number(value))} contentStyle={{ borderRadius: 6, borderColor: "var(--border)", backgroundColor: "var(--popover)", color: "var(--popover-foreground)" }} />
           <Area dataKey="price" type="monotone" stroke="var(--primary)" strokeWidth={2} fill={`url(#${gradient})`} isAnimationActive={false} />
         </AreaChart>

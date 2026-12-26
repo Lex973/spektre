@@ -789,3 +789,25 @@ strong { font-weight: 580; }
 @media (max-width: 365px) {
   .market-table :is(th, td):first-child { display: none; }
 }
+
+@media (max-width: 540px) {
+  .header-inner { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; padding-block: 8px; }
+  .header-inner > .brand { grid-column: 1; grid-row: 1; }
+  .account-actions { grid-column: 2; grid-row: 1; margin: 0; justify-self: end; }
+  .main-nav { grid-column: 1; grid-row: 2; gap: 10px; white-space: nowrap; font-size: .72rem; }
+  .display-settings { grid-column: 2; grid-row: 2; margin: 0; justify-self: end; }
+  .display-settings .select-trigger > svg:first-child { display: none; }
+  .display-settings .select-trigger { padding-inline: .35rem; }
+  .coin-plot { height: 230px; }
+}
+
+@media (max-width: 380px) {
+  .main-nav { grid-column: 1 / -1; }
+  .display-settings { grid-column: 1; grid-row: 3; justify-self: start; }
+  .account-actions { grid-column: 2; grid-row: 3; }
+}
+
+@media (min-width: 366px) and (max-width: 700px) {
+  .metric-card p { line-height: 1.25; min-height: 2.5em; }
+  .metric-card > .delta { justify-self: start; margin-left: 0; }
+}
